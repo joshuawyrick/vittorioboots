@@ -23,7 +23,22 @@ async function persist(){
  if(demo)save('catalog',db)
  else {const [row]=await api('/rest/v1/catalog',{id:1,data:db});db.revision=row.data.revision??0}
 }
+function upgradePhotos(){
+ if(db.photoEdition===1)return
+ const seed=config.catalog
+ db.media??=[]
+ for(const item of seed.media)if(!db.media.some(m=>m.id===item.id))db.media.push(item)
+ for(const item of seed.products){
+  const p=product(item.slug)
+  if(p&&/^\d+\.webp$/.test(p.image)&&item.image.startsWith('vittorio-')){
+   p.image=item.image;p.gallery=[...new Set([...item.gallery||[],...p.gallery||[]])]
+  }
+ }
+ db.designPhotos={...seed.designPhotos,...db.designPhotos}
+ db.photoEdition=1
+}
 function init(){
+ upgradePhotos()
  db.media??=db.products.map(p=>({id:p.image,src:p.image,name:p.slug+'.webp',alt:p.name+' cowboy boot',tags:p.group})).concat({id:'bench.webp',src:'bench.webp',name:'vittorio-workshop.webp',alt:'Brown buffalo boot on the workshop bench'})
  db.hero??='bench.webp'
 }
@@ -56,7 +71,7 @@ const toes=config.design.toe,heels=config.design.heel
 function detail(p){
  if(!p)return $('#view').innerHTML='<section>Design unavailable. '+link('shop','Browse boots')+'</section>'
  const photos=[p.image,...p.gallery||[]]
- $('#view').innerHTML=`<section>${link('shop','← All boots','btn')}<div class="split" style="margin-top:24px"><div class="pin">${img(p.image,p.name,'photo')}<p id="caption">${h(media(p.image)?.caption||'Select the image to enlarge')}</p>${photos.map(i=>`<button class="swatch" data-act="photo" data-v="${h(i)}">${img(i)}</button>`).join('')}</div><form id="pair"><small>${h(p.group)+' / Vittorio'}</small><h1>${h(p.name)}</h1><p>${h(p.description)}</p>${'<h3>'+ (p.price?money(p.price):'Priced by request')+'</h3>'}
+ $('#view').innerHTML=`<section>${link('shop','← All boots','btn')}<div class="split" style="margin-top:24px"><div class="pin">${img(p.image,p.name,'photo')}<p id="caption">${h(media(p.image)?.caption||'Select the image to enlarge')}</p>${photos.map(i=>`<button class="swatch" data-act="photo" data-v="${h(i)}">${img(i)}</button>`).join('')}</div><form id="pair"><small>${h(p.group)+' / Vittorio'}</small><h1>${h(p.name)}</h1><p>${h(p.description)}</p>${['3.webp','8.webp'].includes(p.image)?'<small>Illustration · Confirm hide with the workshop</small>':''}${'<h3>'+ (p.price?money(p.price):'Priced by request')+'</h3>'}
  <input type="hidden" name="slug" value="${h(p.slug)}"><div class="fields bar">${select('size','US size',['',...Array.from({length:21},(_,i)=>5+i/2)])}${select('width','Width',['B','D','EE','EEE'],'D')}${select('toe','Toe',['As shown',...toes])}${select('heel','Heel',['As shown',...heels])}</div>${select('shaft','Shaft',['As shown','Classic calf','Lion mane','Classic scroll piping','Extended vamp'])}
  <details><summary>Toe & heel guide</summary>${guide("toe","Toe styles")}${guide("heel","Heel options")}<p>Round and roper toes have a curved front. Square and wide square have a flat front. French square, cutter and snip narrow toward the tip.</p><p>Roper and walking heels have a lower profile. Cowboy and riding heels have a more angled back. Confirm dimensions with the workshop.</p></details>
  <p>Photos show the reference design. Toe, heel and shaft changes are recorded for workshop review.</p><label>Design notes<textarea name="notes" maxlength="500"></textarea></label><br>${submit('Add to cart')}${btn('save',saved.includes(p.slug)?'♥ Saved':'♡ Save',p.slug)}</form></div></section>`
@@ -109,18 +124,23 @@ function drawDesign(x,force=false){
  const view=['full','toe','heel','shaft'].includes(angle)?angle:'full'
  const exact=view==='full'&&matched(x)
  const caption={full:(exact?'Workshop photo · ':'')+x.toe+' toe · '+x.heel+' heel · '+x.shaft,toe:x.toe+' toe · Top view',heel:x.heel+' heel · Approx. '+choices.height[choices.heel.indexOf(x.heel)],shaft:x.shaft+' shaft'}
- const controls=Object.entries({full:'Boot',toe:'Toe',heel:'Heel',shaft:'Shaft'}).map(([k,label])=>
- `<button type="button" data-act="angle" data-v="${k}" aria-pressed="${view===k}">${label}</button>`).join('')
- $('#model').innerHTML=`<button type="button" class="enlargeBoot" data-act="zoomBoot" aria-label="Enlarge boot preview">${exact?img(exact,modelKey(x),"matchPhoto"):renderBoot(x,view)}<span aria-hidden="true">＋</span></button>
- <div class="views">${controls}${photo?`<button type="button" data-act="sample" data-v="${h(photo)}" aria-label="Open leather reference photo">Photo</button>`:''}</div>`
- $('#finishLabel').textContent=caption[view]+' · '+(photo?x.color+' '+x.leather:x.leather+' · Neutral sample only')
+ const controls=Object.entries({...(window.WebGLRenderingContext&&!webglFailed?{spin:'3D'}:{}),full:matched(x)?'Pair':'Sketch',toe:'Toe',heel:'Heel',shaft:'Shaft'}).map(([k,label])=>
+ `<button type="button" data-act="angle" data-v="${k}" aria-pressed="${angle===k}">${label}</button>`).join('')
+ const spin=angle==='spin'
+ const stage=spin?`<div id="spin"><div class="orbitButtons">
+ ${btn('orbit','↶','left')}${btn('orbit','↷','right')}${btn('orbit','−','out')}${btn('orbit','+','in')}${btn('orbit','Reset','reset')}${btn('orbit','Sole','sole')}${btn('orbit','⛶','expand')}
+ </div></div>`: `<button type="button" class="enlargeBoot"  data-act="zoomBoot" aria-label="Enlarge boot preview">${exact?img(exact,modelKey(x),"matchPhoto"):renderBoot(x,view)}<span aria-hidden="true">＋</span></button>
+`
+ $('#model').innerHTML=`${stage}<div class="views">${controls}${photo?`<button type="button" data-act="sample" data-v="${h(photo)}" aria-label="Open leather reference photo">Photo</button>`:''}</div>`
+ if(spin&&!showOrbit(x)){angle='full';webglFailed=true;return drawDesign(x,true)}
+ $('#finishLabel').textContent=(spin?'3D estimate · Drag to rotate · '+x.toe+' toe · '+x.heel+' heel':caption[view])+' · '+(photo?x.color+' '+x.leather:x.leather+' · Neutral sample only')
 }
 function itemVisual(x){
  return custom(x)?'<div class="pairThumb">'+(matched(x)?img(matched(x),modelKey(x),'matchPhoto'):renderBoot(x))+'</div>':img(itemPhoto(x),'','thumb')
 }
 
 function designer(x={},edit=''){
- angle='full';displayKey=''
+ orbit=[.52,.145,1];angle=window.WebGLRenderingContext&&!webglFailed?'spin':'full';displayKey=''
  const leather=x.leather||'Smooth calf',color=x.color||'Black'
  $('#view').innerHTML=`<section class="studio"><h1 class="center">Custom Shop</h1><div class="split">
  <div class="pin"><div id="model"></div><p id="finishLabel" aria-live="polite"></p></div>
@@ -131,7 +151,7 @@ function designer(x={},edit=''){
  <div class="bar"><small>Leather</small><div class="leathers">${Object.entries(choices.finishes).map(([l,opts])=>`<button type="button" data-act="choose" data-v="leather" data-choice="${h(l)}">${h(l)}${Object.values(opts)[0]?'':' · Inquire'}</button>`).join('')}</div></div>
  <input type="hidden" name="color" value="${h(color)}"><div id="colors"></div>
  <div class="fields bar">${select('toe','Toe style',choices.toe,x.toe)}${select('heel','Heel style',choices.heel,x.heel||'Cowboy')}</div>
- <p>The illustration follows your selections. Grain, stitching, proportions and heel heights are approximate. Use Photo to compare the leather sample. Fit and written requests go to the workshop.</p>
+ <p>Shape, colors and stitching are approximate. Photo shows a material reference. Fit and special requests are reviewed separately.</p>
  ${guide('toe','Toe styles')}${guide('heel','Heel options')}
  <input type="hidden" name="shaft" value="${h(x.shaft||choices.shaft[0])}">${guide('shaft','Shaft design')}
  <div class="bar"><small>Your details</small><div class="fields">${select('size','US boot size',['',...choices.size],x.size)}${select('width','Width · D is standard',choices.width,x.width||'D')}${field('contact','Name',x.contact,'text','maxlength="90"')}${field('phone','Phone',x.phone,'tel','maxlength="35"')}</div></div>
@@ -141,7 +161,7 @@ function designer(x={},edit=''){
  <p>Request opens an email draft to victorsanzmusic@gmail.com. For a trackable quote, use the cart.</p></form></div></section>`
  const f=$('#pair')
  if(!f.elements)return
- f.oninput=f.onchange=ev=>{if(['toe','heel'].includes(ev.target.name)&&angle!=='full')angle=ev.target.name;refreshDesign(f)}
+ f.oninput=f.onchange=ev=>{if(['toe','heel'].includes(ev.target.name)&&angle!=='full'&&angle!=='spin')angle=ev.target.name;refreshDesign(f)}
  refreshDesign(f,true)
 }
 function refreshDesign(f,updateImage=false){
@@ -232,6 +252,13 @@ async function action(a,v,b){
  case 'photo':$('.photo').src=source(v);$('.photo').alt=media(v).alt;$('#caption').textContent=media(v).caption||'Select the image to enlarge';return
  case 'revise':go('custom');return designer(cart[+v],v)
  case 'unmatch':delete db.finishedPairs[v];return change()
+ case 'orbit':{
+ if(v==='reset')orbit=[.52,.145,1]
+ if(v==='sole')orbit=[0,-Math.PI/2,1]
+ if(v==='expand')$('#spin').classList.toggle('expanded')
+ viewer.move(v==='left'?.45:v==='right'?-.45:0,0,v==='in'?1.2:v==='out'?.8333:1)
+ return
+ }
  case 'angle':angle=v;return drawDesign(Object.fromEntries(new FormData($('#pair'))))
  case 'zoomBoot':{
  const pair=Object.fromEntries(new FormData($('#pair')))
@@ -243,7 +270,7 @@ async function action(a,v,b){
  const f=$('#pair')
  f.elements[v].value=b.dataset.choice
  if(!custom({slug:f.elements.slug.value}))return syncGuide(f)
- if(angle!=='full')angle=['toe','heel','shaft'].includes(v)?v:'full'
+ if(angle!=='full'&&angle!=='spin')angle=['toe','heel','shaft'].includes(v)?v:'full'
  return refreshDesign(f,v==='leather'||v==='color')
  }
  case 'email':{
@@ -332,3 +359,5 @@ document.onsubmit=async e=>{
 }
 render()
 if(!demo) (async()=>{const [row]=await api('/rest/v1/catalog?id=eq.1');if(row)db=row.data;await loadOrders();render()})().catch(err=>note(err.message))
+
+document.addEventListener?.('keydown',e=>{if(e.key==='Escape')$('#spin')?.classList?.remove('expanded')})

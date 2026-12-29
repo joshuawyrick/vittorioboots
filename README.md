@@ -39,3 +39,11 @@ Use /custom or the legacy /#boots link. The leather and color preview is illustr
 The build prepends boot.js to the app. The SVG renderer draws an illustrative boot and detail views from the same five options recorded in the cart. Materials and embroidery use sample textures. Inquiry-only hides use a neutral fill. Size, width, custom text and natural hide variations are not simulated. These illustrations are not manufacturing patterns.
 
 To substitute a photo of a completed design, upload an approved image through Media, add alt text and choose Custom shop → Finished pair photographs. Assign the exact leather, color, toe, heel and shaft combination. Check a second combination to confirm it returns to the illustration. The Photo button separately shows a general leather reference.
+
+### WebGL designer and image archive
+
+Open /custom to orbit the 3D estimate. Drag in both directions, pinch to zoom, or use the arrow keys, +, − and Home. Use Sole for the underside. The model retains the viewing angle when a choice changes. Sketch and detail views are available without WebGL. Pair displays a workshop photograph if an exact option match is assigned.
+
+The procedural mesh is built in model.js. Material references include photo crops of the lion mane stitching, scrollwork and sole stamp. Hides are example textures. Hidden surfaces, construction and shape are modeled estimates, not scans. Width, size and free-text requests are order instructions only. Confirm the leather, last and shaft with the workshop before selling. For closer modeling, photograph the same boot from the front, rear, both sides, overhead and underneath alongside a scale, plus an evenly lit orbit with consistent focal length and exposure.
+
+media-archive contains 62 unique WebP copies for 64 input files. Two duplicates share their copies. The archive is tracked in Git and excluded from dist. photos.json supplies 33 web images, including 10 provisional product matches. Review them before release. Python & Crocodile and Brown Moreletii remain illustrations. Existing catalogs retain manually assigned covers. Save a catalog edit to persist the new photo references to connected storage after review.

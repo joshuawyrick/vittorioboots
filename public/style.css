@@ -75,3 +75,14 @@
 }
 @media(max-height:495px){.studio .pin{position:static}}
 .matchPhoto{height:100%;width:100%;object-fit:contain}
+#spin{display:flex;flex-direction:column;height:clamp(255px,calc(100svh - 239px),720px);background:radial-gradient(ellipse at 48% 43%,#42352a,#1d1712 56%,#0f0c09 86%);margin-bottom:10px;border:1px solid #34291f}
+#spin canvas{width:100%;height:100%;min-height:0;flex:1;touch-action:none;cursor:grab}
+#spin canvas:active{cursor:grabbing}
+#spin.expanded{position:fixed;inset:0;z-index:40;height:100dvh;padding:2vh 0}
+.studio .pin:has(.expanded){z-index:42}
+.orbitButtons{display:flex;justify-content:center;gap:3px;padding:4px 0 10px}
+.orbitButtons button{min-width:35px;padding:7px 10px;color:#eed4aa;border-color:#59462f;letter-spacing:0;font:15px Arial;text-transform:none;background:#130e09a8}
+.orbitButtons button:hover{background:#493320}
+.views{flex-wrap:wrap}
+.views button{padding:7px 10px}
+@media(max-width:680px){#spin{height:clamp(165px,31svh,310px);margin-bottom:4px}.orbitButtons{padding:2px}.orbitButtons button{padding:6px;min-width:31px}.studio .views{gap:2px}.studio .views button{padding:4px 2px}.studio #finishLabel{font-size:11px}.studio :is(input,select,textarea){scroll-margin-top:calc(31svh + 170px)}}

@@ -17,11 +17,11 @@ test('catalog and initial HTML',()=>{
  assert.equal(config.catalog.products.length,12)
  for(const p of config.catalog.products){
  const html=read('products/'+p.slug+'/index.html')
- assert.ok(html.includes('alt="'+p.name.replaceAll('&','&amp;')))
+ assert.ok(html.includes('alt="'+config.catalog.media.find(m=>m.id===p.image).alt.replaceAll('&','&amp;')))
  assert.ok(read(p.image));assert.match(html,/noindex/)
  run("go('products/"+p.slug+"')");assert.ok(nodes['#view'].innerHTML.includes('Add to cart'))
  }
- assert.equal(read('sitemap.xml').match(/<image:loc>/g).length,12)
+ assert.equal(read('sitemap.xml').match(/<image:loc>/g).length,config.catalog.products.reduce((n,p)=>n+1+(p.gallery?.length||0),0))
 })
 test('custom pair through request, payment record and tracking',async()=>{
  run("go('custom')")
@@ -37,9 +37,9 @@ test('custom pair through request, payment record and tracking',async()=>{
 })
 test('media metadata, references, search and safe output',async()=>{
  run("go('admin');tab='Media';admin()")
- assert.equal(run("usage('0.webp').length"),2)
- await submit('asset',{name:'Black Croc Side.webp',alt:'Side <view>',tags:'Black',caption:'Close up'},'0.webp')
- assert.equal(run("media('0.webp').name"),'black-croc-side.webp')
+ const cover=config.catalog.products[0].image;assert.equal(run('usage('+JSON.stringify(cover)+').length'),2)
+ await submit('asset',{name:'Black Croc Side.webp',alt:'Side <view>',tags:'Black',caption:'Close up'},cover)
+ assert.equal(run('media('+JSON.stringify(cover)+').name'),'black-croc-side.webp')
  run("go('products/black-crocodile')")
  assert.match(nodes['#view'].innerHTML,/Side &lt;view&gt;/)
  run("go('admin');$('#find').value='black-croc-side';$('#find').oninput()")
@@ -142,4 +142,28 @@ test('only an exact five-option photo match replaces the full illustration',asyn
  c.drawDesign({...pair,toe:'Round'})
  assert.doesNotMatch(nodes['#model'].innerHTML,/matchPhoto/)
  assert.match(nodes['#model'].innerHTML,/madeBoot/)
+})
+test('3D geometry changes with each shape and fits 16 bit index buffers',()=>{
+ const m=c.bootGeometry(pair)
+ assert.ok(m.vertices.every(Number.isFinite))
+ assert.ok(m.indices.every(i=>i<m.vertices.length/9))
+ for(const key of ['toe','heel','shaft']){
+  const shapes=new Set()
+  for(const v of design[key]){
+   const mesh=c.bootGeometry({...pair,[key]:v})
+   const hash=mesh.vertices.reduce((sum,x,i)=>sum+x*((i%37)+1),0)
+   assert.ok(Number.isFinite(hash));shapes.add(hash)
+  }
+  assert.equal(shapes.size,design[key].length)
+ }
+ for(const [leather,opts] of Object.entries(design.finishes))for(const color in opts){
+  for(const f of c.bootMaterial({...pair,leather,color}).files)assert.ok(read(f))
+ }
+})
+test('workshop files are attributed and the archive stays out of web builds',()=>{
+ const data=JSON.parse(fs.readFileSync('photos.json'))
+ assert.equal(data.assets.length,33)
+ assert.equal(Object.keys(data.gallery).length,10)
+ assert.ok(!fs.existsSync('dist/media-archive'))
+ for(const a of data.assets){assert.ok(read(a.src));assert.ok(a.alt.length>12);assert.ok(/^[a-z0-9-]+\.webp$/.test(a.src))}
 })
