@@ -1,1 +1,31 @@
-# vittorioboots
+# Vittorio Handcrafted Boots
+
+Import joshuawyrick/vittorioboots in Bolt. Use Node 20+ and npm run dev (port 5173). No frontend dependencies. For hosting use npm run build and serve dist with directory index support. Set a fallback to /index.html for newly added routes. Run npm test before building. Tests rebuild dist in isolated demo configuration.
+
+## Preview
+
+With no environment variables, everything is a local simulation. Use Workshop login in the footer, then Media. No login or money transfer in this mode. Use invented customer data only. Browser storage is limited. To create an offline demo run node build.js then node preview.js. Download dist/preview.html and open in a browser.
+
+The 12 designs and five leather groups come from a reference catalog. Images are generated concepts. Review actual availability, photography rights, fit, terms, pricing, delivery and material restrictions with the workshop. The photo changes by reference design only. Toe, shaft and heel choices are specifications.
+
+## Connect a separate staging project
+
+1. Use a fresh Supabase project. Apply supabase/migrations/202612290001_store.sql, then create the owner in Supabase Auth and grant the owner claim from the SQL editor using the verified account UUID. Disable open signup if unnecessary.
+
+    update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"owner":true}'::jsonb where id = 'OWNER_UUID';
+
+2. Set SUPABASE_URL and SUPABASE_ANON_KEY (legacy public anon JWT only) in the Bolt build environment. Set SITE_URL to the exact HTTPS origin without a trailing slash. Never put service keys or payment secrets there. Rebuild, sign in and save Storefront to initialize the shared catalog. Browser sessions expire, so sign in again as needed. Everything in catalog and the public photo bucket is public, including archived metadata and tags. Never include private files or customer information there.
+3. Deploy supabase/functions/store from the Supabase CLI using supabase functions deploy store. The function accepts guest orders and verifies signed Stripe notifications itself. Set SITE_URL, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in Supabase function secrets. Use test keys first. Configure Stripe checkout.session.completed and checkout.session.async_payment_succeeded at https://PROJECT.supabase.co/functions/v1/store. Configure rate limits and abuse protection before public exposure.
+4. By default all requests require review. Confirm the address, destination restrictions, capacity and all taxes and shipping, set the inclusive final total and select Quoted. Share the private order reference with the buyer. They use Track and their email to pay. Confirm Stripe settlement and the Paid stage before production. Record carrier and tracking when shipping. Refunds are issued externally and recorded manually. Restock manually if appropriate. For an expired session verify expiration in Stripe and clear the session field on the unpaid order before retrying with a renewed quote and new idempotency key.
+5. DIRECT_US=yes in function secrets enables immediate Stripe Checkout for eligible US Buffalo or Roughout products marked Direct sale with stock and standard options. Only enable for products with verified all-inclusive pricing and replenishable stock. Capacity decrements at payment, with no reservation during checkout, so use quotes for limited inventory. Review payment exceptions and cancellations against Stripe. No automated tax, carrier, label, email or refund service is provisioned.
+6. Test anonymous access, owner permissions, duplicate submissions, storage uploads, quotes, refunds and webhook delivery. Verify mobile and desktop, add approved legal and returns policies, map existing site redirects and retain backups. Set PUBLIC_LAUNCH=yes and rebuild only when ready. The live domain is not changed by this repository.
+
+## Photos and organic search
+
+Media accepts multiple JPEG, PNG or WebP files up to 6 MB each. Keep originals separately. Images are converted to WebP at up to 2200 pixels. Use a descriptive filename and natural alt text specific to the view. Captions appear in the gallery. Tags support search and are public metadata. Filter for missing alt or unused items. Change cover and gallery associations in Products and hero in Storefront. Removing a record leaves existing storage URLs intact. Connected renames write a new object and preserve the old one. Preview renames are local metadata only.
+
+Rebuild after catalog changes for updated static titles, product JSON-LD, canonical URLs, image sitemap and initial HTML. Keep slugs stable. Set redirects before renaming collections. Catalog changes also load at runtime. If edits conflict, refresh before saving again.
+
+## Scope
+
+Owner tools include order stages, gross paid sales, customers, CSV export, products, basic stock, collections, media and homepage settings. Separate staff permissions, buyer accounts, promotions, automated fulfillment, margin reporting, shopping feeds, analytics and historical imports are outside this build.

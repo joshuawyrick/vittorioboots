@@ -1,0 +1,208 @@
+const $=s=>document.querySelector(s), main=$('main'), demo=!config.url
+const read=(k,d)=>JSON.parse(localStorage.getItem('v:'+k)||'null')??d, save=(k,v)=>localStorage.setItem('v:'+k,JSON.stringify(v))
+const h=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+const money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'})
+let db=demo?read('catalog',config.catalog):config.catalog, cart=read('cart',[]), saved=read('saved',[]),orders=demo?read('orders',[]):[],token=sessionStorage.getItem('auth'),tab='Overview',timer
+const active=()=>db.products.filter(x=>x.active),product=id=>db.products.find(p=>p.slug===id)
+const media=id=>db.media?.find(m=>m.id===id)
+const source=id=>{const url=media(id)?.src||id;return window.assets?.[url]||(/^(https:|data:image|blob:)/.test(url)?url:'/'+url)}
+const img=(id,alt='',cls='')=>`<img class="${cls}" src="${h(source(id))}" alt="${h(media(id)?.alt||alt)}" loading="lazy">`
+const link=(path,t,c='')=>`<a class="${c}" href="${window.assets?'#':''}/${path}">${h(t)}</a>`
+const btn=(act,t,v='',c='')=>`<button type="button" data-act="${act}" data-v="${h(v)}" class="${c}">${h(t)}</button>`
+const field=(name,label,v='',type='text',attrs='required')=>`<label>${h(label)}<input name="${name}" type="${type}" value="${h(v)}" ${attrs}></label>`
+const select=(name,t,opts,v)=>`<label>${h(t)}<select name="${name}" required>${opts.map(o=>`<option value="${h(o)}" ${o===v?'selected':''}>${h(o||'Choose…')}</option>`).join('')}</select></label>`
+const submit=t=>`<button class="gold">${h(t)}</button>`
+function note(t){$('#note')?.remove();let n=document.createElement('div');n.id='note';n.textContent=t;n.role='status';document.body.append(n);clearTimeout(timer);timer=setTimeout(()=>n.remove(),4800)}
+function modal(html){$('dialog')?.remove();document.body.insertAdjacentHTML('beforeend','<dialog>'+btn('close','Close ×')+html+'</dialog>');$('dialog').showModal()}
+async function api(path,body,method=body?'POST':'GET'){
+ const r=await fetch(config.url+path,{method,headers:{apikey:config.key,Authorization:'Bearer '+(token||config.key),'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:body&&JSON.stringify(body)})
+ const data=await r.json();if(!r.ok)throw Error(data.message||data.error||'Request failed');return data
+}
+async function persist(){
+ if(demo)save('catalog',db)
+ else {const [row]=await api('/rest/v1/catalog',{id:1,data:db});db.revision=row.data.revision??0}
+}
+function init(){
+ db.media??=db.products.map(p=>({id:p.image,src:p.image,name:p.slug+'.webp',alt:p.name+' cowboy boot',tags:p.group})).concat({id:'bench.webp',src:'bench.webp',name:'vittorio-workshop.webp',alt:'Brown buffalo boot on the workshop bench'})
+ db.hero??='bench.webp'
+}
+const route=()=>decodeURIComponent((window.assets?location.hash.slice(1):location.pathname).replace(/^\/|\/$/g,''))
+function go(path){history.pushState(null,'',(window.assets?'#':'')+'/'+path);render();scrollTo(0,0)}
+window.onpopstate=render
+function cards(ps){return '<div class="grid">'+ps.map(p=>`<div class="card"><a href="${window.assets?'#':''}/products/${p.slug}">${img(p.image,p.name)}<h3>${h(p.name)}</h3><small>${p.price?money(p.price):'Request a quote'}</small></a>${btn('save',saved.includes(p.slug)?'♥':'♡',p.slug,'heart')}</div>`).join('')+'</div>'+(ps.length?'':'<p>No pairs here yet.</p>')}
+function groups(){return '<div class="wrap">'+db.groups.map(g=>link('collections/'+encodeURIComponent(g.toLowerCase()),g,'btn')).join('')+'</div>'}
+function render(){
+ init();$('dialog')?.remove()
+ const [page,id]=route().split('/')
+ main.innerHTML=(!config.live?'<div class="preview">'+(demo?'Preview · Sample photography and local test orders only':'Store review · Unpublished catalog')+'</div>':'')+`<header><a href="${window.assets?'#':''}/">${img('Monogram.svg','Vittorio home')}</a><nav>${btn('menu','☰ Menu')}${link('shop','Shop','desktop')}${link('custom','Custom shop','desktop')}</nav><nav>${link('track','Track','desktop')}${link('saved','♡ '+saved.length,'desktop')}${link('cart','Cart '+cart.length,'btn')}</nav></header><div id="view"></div><footer>${img('Vittorio.svg','Vittorio Handcrafted Boots')}${link('shop','Shop')}${link('custom','Custom shop')}${link('track','Track order')}${link('admin','Workshop login')}</footer>`
+ const view=$('#view')
+ if(!page){
+ view.innerHTML=`<div class="hero"><div>${img('Vittorio.svg','Vittorio Handcrafted Boots')}<h1>${h(db.headline)}</h1>${link('shop','Shop collection','btn gold')}${link('custom','Design your pair','btn')}</div></div><section><small>Vittorio / The collection</small><div class="row"><h2>Selected pairs</h2>${link('shop','View all →','btn')}</div>${cards(active().slice(0,4))}<h2>Shop by leather</h2>${groups()}</section>`
+ $('.hero').style.backgroundImage='linear-gradient('+(innerWidth<681?'0deg,#0c0805 5%,transparent 75%':'90deg,#090604aa,transparent 72%')+'),url("'+source(db.hero)+'")'
+ }else if(['shop','collections','saved'].includes(page)){
+ const g=db.groups.find(x=>x.toLowerCase()===id)
+ const ps=active().filter(p=>page==='saved'?saved.includes(p.slug):page==='shop'||p.group===g)
+ view.innerHTML=`<section><small>Vittorio / ${ps.length} designs</small><h1>${h(g|| (page==='saved'?'Saved pairs':'The collection'))}</h1>${groups()}<div class="bar"><input id="q" placeholder="Search boots by name or leather" aria-label="Search boots"></div><div id="results">${cards(ps)}</div></section>`
+ $('#q').oninput=e=>$('#results').innerHTML=cards(ps.filter(p=>(p.name+' '+p.group).toLowerCase().includes(e.target.value.toLowerCase())))
+ }else if(page==='products'||page==='custom')detail(page==='custom'?active().find(p=>p.slug==='black-buffalo')||active()[0]:active().find(p=>p.slug===id),page==='custom')
+ else if(page==='cart')bag()
+ else if(page==='admin')admin()
+ else if(page==='track')view.innerHTML='<section class="narrow"><h1>Track your pair</h1><form id="tracking">'+field('id','Private order reference',new URLSearchParams(location.search).get('id')||read('last',''))+field('email','Email','','email')+'<br>'+submit('Find order')+'</form><div id="status"></div></section>'
+ else view.innerHTML='<section>Page unavailable. '+link('shop','Shop boots')+'</section>'
+}
+const toes=['Round','Square','French square','Wide square','Cutter','Snip','Roper'],heels=['Cowboy','Roper','Walking','Stockman','Riding','Tall cowboy']
+function detail(p,custom){
+ if(!p)return $('#view').innerHTML='<section>Design unavailable. '+link('shop','Browse boots')+'</section>'
+ const photos=[p.image,...p.gallery||[]]
+ $('#view').innerHTML=`<section>${custom?'<h1 class="center">Custom Shop</h1>':link('shop','← All boots','btn')}<div class="split" style="margin-top:24px"><div class="pin">${img(p.image,p.name,'photo')}<p id="caption">${h(media(p.image)?.caption||'Select the image to enlarge')}</p>${photos.map(i=>`<button class="swatch" data-act="photo" data-v="${h(i)}">${img(i)}</button>`).join('')}</div><form id="pair"><small>${custom?'Made to order':h(p.group)+' / Vittorio'}</small><h1>${custom?'Design your own pair':h(p.name)}</h1><p>${h(p.description)}</p>${custom?'<div class="bar"><small>Leather</small><br>'+[...new Set(active().map(x=>x.group))].map(g=>btn('design',g,active().find(x=>x.group===g).slug,g===p.group?'selected':'')).join('')+'</div><small>Colour & finish</small><div class="bar">'+active().filter(x=>x.group===p.group).map(x=>btn('design',x.name,x.slug,x===p?'selected':'')).join('')+'</div>':'<h3>'+ (p.price?money(p.price):'Priced by request')+'</h3>'}
+ <input type="hidden" name="slug" value="${h(p.slug)}"><div class="fields bar">${select('size','US size',['',...Array.from({length:21},(_,i)=>5+i/2)])}${select('width','Width',['B','D','EE','EEE'],'D')}${select('toe','Toe',custom?toes:['As shown',...toes])}${select('heel','Heel',custom?heels:['As shown',...heels])}</div>${select('shaft','Shaft',['As shown','Classic calf','Lion mane','Classic scroll piping','Extended vamp'])}
+ <details><summary>Toe & heel guide</summary><p>Round and roper toes have a curved front. Square and wide square have a flat front. French square, cutter and snip narrow toward the tip.</p><p>Roper and walking heels have a lower profile. Cowboy and riding heels have a more angled back. Confirm dimensions with the workshop.</p></details>
+ <p>Photos show the reference design. Toe, heel and shaft changes are recorded for workshop review.</p><label>Design notes<textarea name="notes" maxlength="500"></textarea></label><br>${submit('Add to cart')}${btn('save',saved.includes(p.slug)?'♥ Saved':'♡ Save',p.slug)}</form></div></section>`
+}
+const specs=x=>[x.size,x.width,x.toe+' toe',x.heel+' heel',x.shaft+' shaft',x.notes].filter(Boolean).map(h).join(' · ')
+function bag(){
+ $('#view').innerHTML='<section class="narrow"><h1>Your cart</h1>'+cart.map((x,i)=>`<article class="row"><div style="width:92px">${img(product(x.slug)?.image||'Monogram.svg','','thumb')}</div><div style="flex:1"><h3>${h(product(x.slug)?.name||'Unavailable')}</h3>${specs(x)}</div>${btn('remove','Remove',i)}</article>`).join('')+(cart.length?`<form id="order"><h2>Delivery details</h2><div class="fields">${field('name','Full name')}${field('email','Email','','email')}${field('address','Street and unit')}${field('city','City')}${field('state','State / region')}${field('zip','Postal code')}${field('country','Country','US')}</div><p>Custom or restricted pairs require a quote. The workshop confirms availability, tax and shipping before payment.</p>${submit(demo?'Create test order':'Continue to checkout or quote')}</form>`:'<p>Your cart is empty.</p>'+link('shop','Explore boots','btn'))+'</section>'
+}
+function orderStatus(o){return '<article><small>'+h(o.status)+'</small><h3>'+h(o.id)+'</h3>'+o.items.map(x=>'<p>'+h(x.name)+' · '+specs(x)+'</p>').join('')+(o.total?'Total '+money(o.total):'Awaiting quote')+'<p>'+h(o.tracking)+'</p>'+(!demo&&o.status==='Quoted'?btn('pay','Pay with Stripe',o.id):'')+'</article>'}
+const tabs=['Overview','Orders','Products','Collections','Media','Customers','Storefront']
+const paid=o=>['Paid','In production','Shipped','Delivered'].includes(o.status)
+function admin(){
+ if(!demo&&!token)return $('#view').innerHTML='<section class="narrow"><form id="login"><h1>Workshop login</h1>'+field('email','Email','','email')+field('password','Password','','password')+'<br>'+submit('Sign in')+'</form></section>'
+ $('#view').innerHTML='<section><small>Vittorio / Owner workspace</small><div class="row"><h1>'+tab+'</h1>'+(demo?'Local preview':btn('logout','Sign out'))+'</div><div class="wrap">'+tabs.map(t=>btn('tab',t,t,t===tab?'selected':'')).join('')+'</div><div id="panel" class="bar"></div></section>'
+ let box=$('#panel'),sales=orders.filter(paid),sum=os=>os.reduce((a,o)=>a+Number(o.total),0)
+ if(tab==='Overview')box.innerHTML='<div class="stats">'+[['Paid sales',money(sum(sales))],['Open requests',orders.filter(o=>o.status==='Requested').length],['Paid orders',sales.length],['Average order',money(sum(sales)/(sales.length||1))]].map(([k,v])=>'<div><small>'+k+'</small><h3>'+v+'</h3></div>').join('')+'</div><h2>Latest orders</h2>'+orderList(orders.slice(0,5))
+ if(tab==='Orders'){box.innerHTML=btn('export','Export CSV')+'<input id="filter" placeholder="Find by order, name, email or stage"><div id="olist">'+orderList(orders)+'</div>';$('#filter').oninput=e=>$('#olist').innerHTML=orderList(orders.filter(o=>JSON.stringify(o).toLowerCase().includes(e.target.value.toLowerCase())))}
+ if(tab==='Customers')box.innerHTML=[...new Set(orders.map(o=>o.email))].map(email=>{let os=orders.filter(o=>o.email===email);return '<article>'+h(os[0].name)+' · '+h(email)+' · '+os.length+' orders · '+money(sum(os.filter(paid)))+'</article>'}).join('')||'No customers yet.'
+ if(tab==='Products')box.innerHTML=btn('edit','New product')+db.products.map(p=>'<article class="row">'+img(p.image,'','thumb')+'<div style="flex:1">'+h(p.name)+'<br><small>'+h(p.group)+' / '+(!p.active?'Archived':p.direct?money(p.price)+' · '+p.stock+' available':'Quote')+'</small></div>'+btn('edit','Edit',p.slug)+'</article>').join('')
+ if(tab==='Collections')box.innerHTML='<form id="group" class="wrap">'+field('group','New collection')+submit('Add')+'</form>'+db.groups.map(g=>'<article class="row">'+h(g)+' · '+db.products.filter(p=>p.group===g).length+' designs'+btn('rename','Rename',g)+btn('drop','Remove',g)+'</article>').join('')
+ if(tab==='Storefront')box.innerHTML='<form id="home">'+field('headline','Homepage headline',db.headline)+pick('hero','Homepage photograph',db.hero)+'<br>'+submit('Save homepage')+'</form>'
+ if(tab==='Media')library()
+}
+function orderList(os){return os.map(o=>'<article><small>'+h(o.status)+' / '+h(o.created?.slice(0,10))+'</small><h3>'+h(o.name)+' · '+money(o.total)+'</h3>'+h(o.email)+'<p>'+h(o.id)+'</p>'+btn('manage','Manage',o.id)+'</article>').join('')||'<p>New orders will appear here.</p>'}
+const pick=(n,label,v)=>'<label>'+label+'<select name="'+n+'">'+db.media.map(m=>'<option value="'+h(m.id)+'" '+(m.id===v?'selected':'')+'>'+h(m.name)+'</option>').join('')+'</select></label>'
+function edit(id){
+ let p=product(id)||{stock:0,price:0,active:true}
+ modal(`<form id="product" data-id="${h(id)}"><h2>${id?'Edit':'New'} product</h2><div class="fields">${field('name','Product name',p.name)}${select('group','Collection',db.groups,p.group)}${field('price','Price USD',p.price,'number','required min="0" step=".01"')}${field('stock','Available pairs',p.stock,'number','required min="0" step="1"')}${select('active','Visibility',['Published','Archived'],p.active?'Published':'Archived')}${select('direct','Checkout',['Workshop quote','Direct sale'],p.direct?'Direct sale':'Workshop quote')}${pick('image','Cover photo',p.image)}${field('title','SEO title',p.title,'text','')}${field('slug','URL slug',id,'text',id?'readonly':'placeholder="Auto from name"')}</div><label>Description / meta description<textarea name="description" required>${h(p.description)}</textarea></label><p>Additional gallery images</p><div class="wrap">${db.media.map(m=>`<label><input type="checkbox" name="gallery" value="${h(m.id)}" ${p.gallery?.includes(m.id)?'checked':''}>${img(m.id,m.name,'thumb')}</label>`).join('')}</div><br>${submit('Save product')}</form>`)
+}
+const usage=id=>[...(db.hero===id?['Homepage']:[]),...db.products.filter(p=>p.image===id||p.gallery?.includes(id)).map(p=>p.name)]
+function library(){
+ $('#panel').innerHTML=`<label>Upload images · JPEG, PNG or WebP · up to 6 MB each<input type="file" id="upload" multiple accept="image/png,image/jpeg,image/webp"></label><p id="progress">Public product photography only. Files are optimized as WebP. Review alt text before publishing.</p><div class="fields"><input id="find" placeholder="Search filenames, tags, captions or alt text">${select('filter','Show',['All images','Missing alt text','Unused'])}</div><br><div class="grid" id="files"></div>`
+ function draw(){
+ $('#files').innerHTML=db.media.filter(m=>[m.name,m.alt,m.tags,m.caption].join(' ').toLowerCase().includes($('#find').value.toLowerCase())&&[true,!m.alt?.trim(),!usage(m.id).length][$('#panel select').selectedIndex]).map(m=>`<article>${img(m.id,'','asset')}<p>${h(m.name)}</p><small>${m.alt?'Alt set':'Missing alt'} · ${usage(m.id).length} uses</small><p>${m.width?m.width+' × '+m.height+' · '+Math.ceil(m.bytes/1024)+' KB':''}</p>${btn('asset','Edit image',m.id)}</article>`).join('')||'<p>No matching images.</p>'
+ }
+ $('#find').oninput=$('#panel select').onchange=draw;draw()
+ $('#upload').onchange=async e=>{
+ const files=Array.from(e.target.files);let fail=[]
+ for(let f of files)try{
+ $('#progress').textContent='Processing '+f.name
+ if(f.size>6000000||!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error('Invalid format or size')
+ let b=await createImageBitmap(f),scale=Math.min(1,2200/Math.max(b.width,b.height)),c=document.createElement('canvas')
+ c.width=Math.round(b.width*scale);c.height=Math.round(b.height*scale);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close()
+ let blob=await new Promise(r=>c.toBlob(r,'image/webp',.88))
+ if(blob?.type!=='image/webp')throw Error('WebP encoding unavailable')
+ const id=crypto.randomUUID(),name=(slug(f.name.replace(/\.[^.]+$/,''))||'photo')+'.webp'
+ const src=await upload(blob,id,name)
+ db.media.unshift({id,name,src,width:c.width,height:c.height,bytes:blob.size,alt:'',original:f.name})
+ try{await persist()}catch(err){db.media.shift();throw err}
+ }catch(err){fail.push(f.name+' '+err.message)}
+ library();$('#progress').textContent=fail.length?fail.join(' / '):files.length+' uploaded. Add alt text to describe each view.'
+ }
+}
+async function upload(blob,id,name){
+ if(demo)return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})
+ const path='/vittorio/'+id+'/'+crypto.randomUUID()+'/'+name
+ const res=await fetch(config.url+'/storage/v1/object'+path,{method:'POST',headers:{Authorization:'Bearer '+token,apikey:config.key,'Content-Type':'image/webp'},body:blob})
+ if(!res.ok)throw Error('Storage upload failed')
+ return config.url+'/storage/v1/object/public'+path
+}
+function asset(id){
+ const m=media(id)
+ modal(`<form id="asset" data-id="${h(id)}"><h2>Image details</h2>${img(id,'','asset')}<p>Used by · ${h(usage(id).join(', ')||'Unassigned')}</p>${field('name','Filename · WebP',m.name)}${field('alt','Alt text · describe the visible boot, leather and angle',m.alt,'text','maxlength="250"')}${field('caption','Visible gallery caption',m.caption,'text','')}${field('tags','Internal tags',m.tags,'text','')}<p>Renaming retains previous links. Tags are for library search.</p>${submit('Save image')} ${!usage(id).length?btn('delete','Remove from library',id):''}</form>`)
+}
+async function change(){await persist();$('dialog')?.remove();admin();note('Saved')}
+function manage(id){
+ const o=orders.find(x=>x.id===id)
+ modal('<form id="manage" data-id="'+id+'">'+orderStatus(o)+'<p>'+[o.name,o.email,o.address,o.city,o.state,o.zip,o.country].map(h).join(' · ')+'</p>'+field('total','Final USD including shipping and tax',o.total,'number','required min="0" step=".01" '+(paid(o)||o.session?'readonly':''))+select('status','Stage',['Requested','Quoted','Paid','In production','Shipped','Delivered','Cancelled','Refunded'],o.status)+field('tracking','Carrier and tracking number',o.tracking,'text','')+'<p>Verify payment or refund in Stripe before recording. This form does not move money.</p>'+submit('Save order')+'</form>')
+}
+async function loadOrders(){if(!demo&&token){orders=[];let page;do{page=await api('/rest/v1/orders?order=created.desc,id.desc&limit=500&offset='+orders.length);orders.push(...page)}while(page.length===500)}}
+async function action(a,v,b){
+ switch(a){
+ case 'menu':return modal(['','shop','custom','saved','track','cart'].map((p,i)=>link(p,['Home','Shop all','Custom shop','Saved pairs','Track order','Cart'][i])).join(''))
+ case 'close':return $('dialog').remove()
+ case 'photo':$('.photo').src=source(v);$('.photo').alt=media(v).alt;$('#caption').textContent=media(v).caption||'Select the image to enlarge';return
+ case 'design':{const old=new FormData($('#pair'));detail(product(v),true);for(let [k,val] of old)if(k!=='slug')$('#pair').elements[k].value=val;return}
+ case 'save':saved=saved.includes(v)?saved.filter(x=>x!==v):[...saved,v];save('saved',saved);if(route()==='saved')render();else{b.textContent=saved.includes(v)?'♥':'♡';$('header a[href$="/saved"]').textContent='♡ '+saved.length}return
+ case 'remove':cart.splice(+v,1);save('cart',cart);render();return
+ case 'tab':tab=v;await loadOrders();return admin()
+ case 'logout':sessionStorage.removeItem('auth');token=null;orders=[];return admin()
+ case 'manage':return manage(v)
+ case 'edit':return edit(v)
+ case 'asset':return asset(v)
+ case 'delete':if(!usage(v).length&&confirm('Remove from library? Previously published links remain available.')){db.media=db.media.filter(x=>x.id!==v);await change()}return
+ case 'rename':{const g=prompt('Collection name',v)?.trim();if(g&&slug(g)&&!db.groups.some(x=>slug(x)===slug(g))){db.groups[db.groups.indexOf(v)]=g;db.products.filter(p=>p.group===v).forEach(p=>p.group=g);await change()}return}
+ case 'drop':if(db.products.some(p=>p.group===v))return note('Move the products first');db.groups=db.groups.filter(g=>g!==v);return change()
+ case 'pay':return checkout({action:'pay',id:v,email:$('#tracking').elements.email.value})
+ case 'export':{const keys=['id','created','name','email','status','total','tracking'];let file=document.createElement('a');file.href=URL.createObjectURL(new Blob([[keys.join(','),...orders.map(o=>keys.map(k=>'"'+String(o[k]??'').replace(/^[=+@\-\s]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\r\n')],{type:'text/csv'}));file.download='orders.csv';file.click();return}
+ }
+}
+document.onclick=e=>{
+ let a=e.target.closest('a'),b=e.target.closest('button[data-act]')
+ if(a&&!e.ctrlKey&&!e.metaKey){e.preventDefault();return go(a.getAttribute('href').replace(/^#?\//,''))}
+ if(b)action(b.dataset.act,b.dataset.v,b).catch(err=>note(err.message))
+ if(e.target.matches('.photo'))modal('<br>'+e.target.outerHTML)
+}
+async function checkout(data){
+ const r=await api('/functions/v1/store',data)
+ if(r.url)location.assign(r.url)
+ return r
+}
+document.onsubmit=async e=>{
+ e.preventDefault();let f=e.target,fd=new FormData(f),d=Object.fromEntries(fd),id=f.dataset.id
+ const snapshot=structuredClone(db);const submitter=e.submitter;if(submitter)submitter.disabled=true
+ try{
+ switch(f.id){
+ case 'login':{
+ const user=await api('/auth/v1/token?grant_type=password',d);token=user.access_token
+ if(!user.user.app_metadata?.owner){token=null;throw Error('Owner access required')}
+ sessionStorage.setItem('auth',token);await loadOrders();return admin()}
+ case 'pair':cart.push(d);save('cart',cart);return go('cart')
+ case 'order':{
+ let o={...d,id:read('pending',null)||crypto.randomUUID(),created:new Date().toISOString(),items:cart.map(x=>({...x,name:product(x.slug)?.name})),total:0,status:'Requested'}
+ save('pending',o.id)
+ if(demo){orders.unshift(o);save('orders',orders)}else o=await checkout({action:'order',order:o})
+ save('last',o.id);save('pending',null);cart=[];save('cart',cart);go('track');$('#status').innerHTML='<h2>Keep this reference</h2>'+orderStatus(o);return}
+ case 'tracking':{
+ const o=demo?orders.find(x=>x.id===d.id&&x.email===d.email):await checkout({...d,action:'lookup'})
+ $('#status').innerHTML=o?orderStatus(o):'Order not found';return}
+ case 'manage':{
+ let o=orders.find(x=>x.id===id);d.total=Number(d.total)
+ if(['Shipped','Delivered'].includes(d.status)&&!d.tracking.trim())throw Error('Enter carrier and tracking')
+ if(['In production','Shipped','Delivered'].includes(d.status)&&!paid(o))throw Error('Record payment first')
+ if((paid(d)||d.status==='Quoted')&&!d.total)throw Error('Enter final total')
+ if(!demo){const rows=await api('/rest/v1/orders?id=eq.'+id+'&status=eq.'+encodeURIComponent(o.status),d,'PATCH');if(!rows.length)throw Error('Order changed. Refresh and retry.')}
+ if(d.status==='Paid'&&!o.counted){
+ if(demo){for(const x of o.items){let p=product(x.slug);if(p)p.stock=Math.max(0,p.stock-1)}await persist()}
+ else db=(await api('/rest/v1/catalog?id=eq.1'))[0].data
+ o.counted=true
+ }
+ Object.assign(o,d);if(demo)save('orders',orders);$('dialog').remove();return admin()}
+ case 'group':if(!slug(d.group)||db.groups.some(x=>slug(x)===slug(d.group)))throw Error('Choose a unique collection');db.groups.push(d.group.trim());break
+ case 'home':Object.assign(db,d);break
+ case 'product':{
+ d.slug=slug(d.slug||d.name);if(!d.slug||(!id&&product(d.slug)))throw Error('Enter a unique slug')
+ d.gallery=fd.getAll('gallery').filter(i=>i!==d.image);d.active=d.active==='Published';d.direct=d.direct==='Direct sale';d.price=Number(d.price);d.stock=Number(d.stock)
+ if(d.direct&&(!d.price||!media(d.image).alt))throw Error('Add price and cover alt text first')
+ if(id)Object.assign(product(id),d);else db.products.push(d);break}
+ case 'asset':{
+ const m=media(id);d.name=slug(d.name.replace(/\.webp$/i,''))+'.webp'
+ if(d.name==='.webp')throw Error('Enter a filename')
+ if(m.name!==d.name&&!demo){const r=await fetch(source(id));if(!r.ok)throw Error('Cannot read photo');m.src=await upload(await r.blob(),id,d.name)}
+ Object.assign(m,d);break}
+ }
+ await change()
+ }catch(err){db=snapshot;if($('dialog')){let x=document.createElement('p');x.textContent=err.message;f.append(x)}else note(err.message)}
+ finally{if(submitter)submitter.disabled=false}
+}
+render()
+if(!demo) (async()=>{const [row]=await api('/rest/v1/catalog?id=eq.1');if(row)db=row.data;await loadOrders();render()})().catch(err=>note(err.message))
