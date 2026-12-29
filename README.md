@@ -29,3 +29,7 @@ Rebuild after catalog changes for updated static titles, product JSON-LD, canoni
 ## Scope
 
 Owner tools include order stages, gross paid sales, customers, CSV export, products, basic stock, collections, media and homepage settings. Separate staff permissions, buyer accounts, promotions, automated fulfillment, margin reporting, shopping feeds, analytics and historical imports are outside this build.
+
+## Custom shop
+
+Use /custom or the legacy /#boots link. The leather and color preview is illustrative. Four shaft references, seven toe shapes and six heel heights are selectable. Use Media to upload approved assets and Custom shop in the dashboard to assign them. Check the proposed colors, fit ranges and approximate heights with Vittorio before going live. Alligator tail cut and lizard are inquiry only. Every custom cart item, including in a mixed order, requires workshop review. Request this design opens an email draft and does not save or send it automatically. Deploy the updated store function with its sibling _shared folder before enabling connected custom orders.

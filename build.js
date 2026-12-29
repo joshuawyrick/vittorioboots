@@ -1,3 +1,4 @@
+import {design} from "./supabase/functions/_shared/design.js"
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -27,7 +28,7 @@ for(const route of [...paths,'cart','admin','track','saved']){
  const desc=p?.description||'Explore Vittorio '+(g||'handcrafted')+' cowboy boots. Choose your leather, toe, heel and fit.'
  const schema={'@context':'https://schema.org','@type':p?'Product':g?'CollectionPage':'WebPage',name:p?.name||title,description:desc,url:site+'/'+route,...(p?{image:[p.image,...p.gallery||[]].map(image),material:p.group,brand:{'@type':'Brand',name:'Vittorio'},...p.direct&&p.price&&{offers:{'@type':'Offer',price:p.price,priceCurrency:'USD',availability:'https://schema.org/'+(p.stock?'InStock':'OutOfStock')}}}:{})}
  const fallback='<h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p>'+(p?[p.image,...p.gallery||[]].map(id=>'<figure><img src="'+esc(image(id))+'" alt="'+esc(file(id)?.alt||p.name+' cowboy boot')+'"><figcaption>'+esc(file(id)?.caption||'')+'</figcaption></figure>').join(''):'')+list.filter(x=>!g||x.group===g).map(x=>'<a href="/products/'+x.slug+'">'+esc(x.name)+'</a> ').join('')
- const html='<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(desc)+'">'+(live&&paths.includes(route)?'<link rel="canonical" href="'+site+'/'+route+'">':'<meta name="robots" content="noindex,nofollow">')+'<script type="application/ld+json">'+json(schema)+'</script><link rel="icon" href="/Monogram.svg"><link rel="stylesheet" href="/style.css"></head><body><main>'+fallback+'</main><script>const config='+json({url,key,catalog,live})+'</script><script src="/app.js"></script></body></html>'
+ const html='<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(desc)+'">'+(live&&paths.includes(route)?'<link rel="canonical" href="'+site+'/'+route+'">':'<meta name="robots" content="noindex,nofollow">')+'<script type="application/ld+json">'+json(schema)+'</script><link rel="icon" href="/Monogram.svg"><link rel="stylesheet" href="/style.css"></head><body><main>'+fallback+'</main><script>const config='+json({url,key,catalog,live,design})+'</script><script src="/app.js"></script></body></html>'
  const dir=dist+decodeURIComponent(route)
  fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(dir+'/index.html',html)
 }

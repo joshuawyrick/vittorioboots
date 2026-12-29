@@ -37,7 +37,7 @@ test('custom pair through request, payment record and tracking',async()=>{
 })
 test('media metadata, references, search and safe output',async()=>{
  run("go('admin');tab='Media';admin()")
- assert.equal(run("usage('0.webp').length"),1)
+ assert.equal(run("usage('0.webp').length"),2)
  await submit('asset',{name:'Black Croc Side.webp',alt:'Side <view>',tags:'Black',caption:'Close up'},'0.webp')
  assert.equal(run("media('0.webp').name"),'black-croc-side.webp')
  run("go('products/black-crocodile')")
@@ -47,4 +47,58 @@ test('media metadata, references, search and safe output',async()=>{
 })
 test('render every dashboard panel and editor',()=>{
  run("for(const t of tabs){tab=t;admin()} edit('black-buffalo');asset('1.webp');manage(orders[0].id)")
+})
+import {design,customItem} from './supabase/functions/_shared/design.js'
+const pair={slug:'custom-pair',leather:'Roughout',color:'Cognac',toe:'Cutter',heel:'Riding',shaft:'Extended vamp',size:'11.5',width:'EE',contact:'Test Customer',phone:'555-0100',notes:'Gold thread'}
+test('all designer images, swatches and visual options exist',()=>{
+ run("go('custom')")
+ const html=nodes['#view'].innerHTML
+ assert.equal(html.match(/data-choice=/g).length,25)
+ for(const [leather,opts] of Object.entries(design.finishes))for(const [color,file] of Object.entries(opts)){
+ assert.equal(customItem({...pair,leather,color}).color,color)
+ if(file)assert.ok(read(file))
+ }
+ for(const k of ['toe','heel','shaft'])design[k].forEach((v,i)=>assert.ok(read(k+i+'.webp')))
+ for(const k of ['color','toe','heel','shaft','size','leather','width'])assert.throws(()=>customItem({...pair,[k]:'invalid'}))
+})
+test('edit a custom pair, keep specs in email, cart, order and workshop',async()=>{
+ await submit('pair',pair,'')
+ assert.match(nodes['#view'].innerHTML,/Extended vamp/)
+ const changed={...pair,heel:'Walking'}
+ await submit('pair',changed,'0')
+ assert.equal(run('cart.length'),1)
+ const link=decodeURIComponent(run('requestLink(cart[0])'))
+ assert.match(link,/^mailto:victorsanzmusic@gmail.com/)
+ const server=customItem(changed)
+ await submit('order',{email:'test@example.com',name:'Test Customer'})
+ run('manage(orders[0].id)')
+ for(const key of ['leather','color','heel','toe','shaft','size','width','contact','phone','notes']){
+ assert.ok(link.includes(changed[key]))
+ assert.ok(nodes.dialog.innerHTML.includes(changed[key]))
+ assert.equal(server[key],changed[key])
+ }
+ assert.equal(run('orders[0].status'),'Requested')
+})
+test('designer reference replacements are protected and reversible',async()=>{
+ await submit('references',{'calf-black.webp':'3.webp'})
+ assert.equal(run("finish({leather:'Smooth calf',color:'Black'})"),'3.webp')
+ assert.ok(run("usage('3.webp').includes('Designer · Smooth calf · Black')"))
+ await submit('references',{'calf-black.webp':''})
+ assert.equal(run("finish({leather:'Smooth calf',color:'Black'})"),'calf-black.webp')
+})
+test('material and color changes preserve other selections',async()=>{
+ const f=dom('#pair')
+ f.data={...pair}
+ f.elements={}
+ for(const k of Object.keys(pair))Object.defineProperty(f.elements,k,{value: {get value(){return f.data[k]},set value(v){f.data[k]=v}}})
+ f.querySelectorAll=()=>[]
+ await run("action('choose','leather',{dataset:{choice:'Smooth calf'}})")
+ assert.equal(f.data.color,'Cognac')
+ await run("action('choose','color',{dataset:{choice:'Black'}})")
+ assert.match(nodes['#model'].innerHTML,/calf-black.webp/)
+ await run("action('choose','leather',{dataset:{choice:'Lizard'}})")
+ assert.equal(f.data.color,'Workshop inquiry')
+ assert.equal(f.data.shaft,pair.shaft)
+ assert.equal(f.data.size,pair.size)
+ assert.match(nodes['#summary'].textContent,/Lizard/)
 })

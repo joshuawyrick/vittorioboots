@@ -16,3 +16,38 @@
 @media(max-width:900px){.grid,.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.desktop{display:none}.mobile{display:block}.hero{background-position:62% center}header{height:62px}header img{width:46px}nav{gap:10px}.split{gap:20px}.fields{gap:10px}section{padding:32px 5%}.btn,button{padding:12px;font-size:10px}}
 @media(max-width:680px){.split{display:block}.pin{position:static;margin-bottom:26px}.photo{height:42vh}.hero{min-height:620px;background:linear-gradient(0deg,#0c0805 2%,transparent 70%),url(bench.webp) 78% top/auto 82% no-repeat;align-items:end;padding:25px 5%}.hero h1{font-size:52px;margin-bottom:18px}.hero img{width:76vw;opacity:.19}.hero .btn{letter-spacing:1px;margin-right:2px}.card h3{font-size:19px}.card small{letter-spacing:.7px}.heart{right:0;top:0}.fields input,select{padding:11px 6px}h1.center{font-size:30px}.stats h3{font-size:21px}nav a{letter-spacing:1px}.row{gap:8px}.preview{font-size:11px}}
 .thumb{width:74px;height:82px;object-fit:contain}.asset{width:100%;max-height:235px;object-fit:contain}dialog form{width:min(640px,80vw)}dialog .photo{height:76vh;width:auto}dialog article{overflow-wrap:anywhere}#files article{margin:0;padding:12px}#files{gap:14px}
+
+/* Custom shop */
+.studio{max-width:1360px;padding-top:24px}
+.studio .center{font-size:clamp(36px,5.5vw,82px);margin:8px auto 44px}
+.studio .pin{top:96px}
+.studio .photo{height:min(70vh,720px);background:#0e0c0a}
+.studio .inquiry{width:50%;margin:15% auto}
+.studio p,.studio label{font-size:14px}
+.studio form{min-width:0}
+.studio .bar{padding:16px 0;margin:12px 0}
+.studio .fields{gap:12px}
+.guide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;border:0;border-top:1px solid var(--line);padding:16px 0;margin:20px 0;gap:8px}
+.guide legend{font:11px Arial;color:var(--gold);text-transform:uppercase;letter-spacing:2px;padding:0 12px 0 0}
+.guide.heel{grid-template-columns:repeat(3,minmax(0,1fr))}
+.guide.shaft{grid-template-columns:repeat(2,minmax(0,1fr))}
+.guide button,.chip,.leathers button{border:1px solid #45382b;padding:6px;letter-spacing:0;text-transform:none;font:14px/1.3 Arial;color:#f0e1c9;background:#120f0d}
+.guide button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;padding-bottom:12px;min-width:0}
+.guide img{width:100%;height:82px;object-fit:contain;background:#100d0b}
+.guide.shaft img{height:148px}
+.guide em{display:block;color:#d9c5a5;font:12px/1.5 Arial;margin-top:4px}
+.guide button:hover,.leathers button:hover,.chip:hover,#pair [aria-pressed=true]{border-color:var(--gold);background:#291e12;color:#ffda92}
+#pair [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gold)}
+.chip{display:flex;align-items:center;gap:7px;padding:7px 11px;margin-top:8px}
+.chip i{display:block;width:24px;height:24px;border-radius:100%;border:1px solid #a1865e}
+.studio .leathers button{padding:12px;margin:7px 5px 0 0;font-size:14px}
+#summary{overflow-wrap:anywhere}
+@media(max-width:680px){
+ .studio .center{margin-bottom:18px}.studio .photo{height:36vh}
+ .studio .pin{position:static}
+ .guide button{font-size:12px;padding:4px 3px 9px}
+ .guide{gap:5px}.guide img{height:65px}.guide.shaft img{height:120px}
+ .guide em{font-size:11px}.chip{font-size:12px;padding:6px}
+ .studio .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio label{min-width:0}.studio .wrap{gap:6px}
+}
