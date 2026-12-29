@@ -74,6 +74,15 @@ function photoSlots(){
  for(const k of ['toe','heel','shaft'])choices[k].forEach((v,i)=>slots[k+i+'.webp']=v+' '+k)
  return slots
 }
+const modelKey=x=>[x.leather,x.color,x.toe,x.heel,x.shaft].join(' | ')
+const matched=x=>db.finishedPairs?.[modelKey(x)]
+function matchSettings(){
+ const finishes=Object.entries(choices.finishes).flatMap(([l,opts])=>Object.keys(opts).filter(c=>opts[c]).map(c=>l+' | '+c))
+ return `<details><summary>Finished pair photographs</summary>
+ <p>Link a workshop photo only when all five options match. Customers will see it in the Boot view. Close-ups remain illustrations.</p>
+ <form id="match"><div class="fields">${select('finish','Leather and color',finishes)}${select('toe','Toe',choices.toe)}${select('heel','Heel',choices.heel,'Cowboy')}${select('shaft','Shaft',choices.shaft)}${pick('photo','Approved media image')}</div><br>${submit('Assign photo')}</form>
+ ${Object.entries(db.finishedPairs||{}).map(([key,id])=>'<article class="row">'+img(id,key,'thumb')+h(key)+btn('unmatch','Unlink',key)+'</article>').join('')}</details>`
+}
 function studioSettings(){
  return '<form id="references"><p>Upload photos in Media first. Assign a replacement for any sample below. A blank selection restores the original reference.</p><div class="fields">'+Object.entries(photoSlots()).map(([id,label])=>
  '<article>'+img(reference(id),label,'thumb')+'<label>'+h(label)+'<select name="'+id+'"><option value="">Original reference</option>'+db.media.map(m=>'<option value="'+h(m.id)+'" '+(db.designPhotos?.[id]===m.id?'selected':'')+'>'+h(m.name)+'</option>').join('')+'</select></label></article>').join('')+'</div><br>'+submit('Save references')+'</form>'
@@ -91,10 +100,30 @@ function guide(key,title){
 function syncGuide(f){
  for(const el of f.querySelectorAll('[data-choice]'))el.setAttribute('aria-pressed',String(f.elements[el.dataset.v].value===el.dataset.choice))
 }
+let angle='full',displayKey=''
+function drawDesign(x,force=false){
+ const key=[angle,x.leather,x.color,x.toe,x.heel,x.shaft].join('|')
+ if(!force&&key===displayKey)return
+ displayKey=key
+ const photo=finish(x)
+ const view=['full','toe','heel','shaft'].includes(angle)?angle:'full'
+ const exact=view==='full'&&matched(x)
+ const caption={full:(exact?'Workshop photo · ':'')+x.toe+' toe · '+x.heel+' heel · '+x.shaft,toe:x.toe+' toe · Top view',heel:x.heel+' heel · Approx. '+choices.height[choices.heel.indexOf(x.heel)],shaft:x.shaft+' shaft'}
+ const controls=Object.entries({full:'Boot',toe:'Toe',heel:'Heel',shaft:'Shaft'}).map(([k,label])=>
+ `<button type="button" data-act="angle" data-v="${k}" aria-pressed="${view===k}">${label}</button>`).join('')
+ $('#model').innerHTML=`<button type="button" class="enlargeBoot" data-act="zoomBoot" aria-label="Enlarge boot preview">${exact?img(exact,modelKey(x),"matchPhoto"):renderBoot(x,view)}<span aria-hidden="true">＋</span></button>
+ <div class="views">${controls}${photo?`<button type="button" data-act="sample" data-v="${h(photo)}" aria-label="Open leather reference photo">Photo</button>`:''}</div>`
+ $('#finishLabel').textContent=caption[view]+' · '+(photo?x.color+' '+x.leather:x.leather+' · Neutral sample only')
+}
+function itemVisual(x){
+ return custom(x)?'<div class="pairThumb">'+(matched(x)?img(matched(x),modelKey(x),'matchPhoto'):renderBoot(x))+'</div>':img(itemPhoto(x),'','thumb')
+}
+
 function designer(x={},edit=''){
+ angle='full';displayKey=''
  const leather=x.leather||'Smooth calf',color=x.color||'Black'
  $('#view').innerHTML=`<section class="studio"><h1 class="center">Custom Shop</h1><div class="split">
- <div class="pin"><div id="model"></div><p id="finishLabel"></p></div>
+ <div class="pin"><div id="model"></div><p id="finishLabel" aria-live="polite"></p></div>
  <form id="pair" data-id="${edit}"><input type="hidden" name="slug" value="custom-pair">
  <small>Made to order</small><h2>Design your own pair</h2>
  <p>Start with the leather and color. Choose a shape below to send the workshop your exact specifications.</p>
@@ -102,7 +131,7 @@ function designer(x={},edit=''){
  <div class="bar"><small>Leather</small><div class="leathers">${Object.entries(choices.finishes).map(([l,opts])=>`<button type="button" data-act="choose" data-v="leather" data-choice="${h(l)}">${h(l)}${Object.values(opts)[0]?'':' · Inquire'}</button>`).join('')}</div></div>
  <input type="hidden" name="color" value="${h(color)}"><div id="colors"></div>
  <div class="fields bar">${select('toe','Toe style',choices.toe,x.toe)}${select('heel','Heel style',choices.heel,x.heel||'Cowboy')}</div>
- <p>Photos illustrate leather and color. Toe, heel and shaft selections appear in your design summary. Heel heights are approximate.</p>
+ <p>The illustration follows your selections. Grain, stitching, proportions and heel heights are approximate. Use Photo to compare the leather sample. Fit and written requests go to the workshop.</p>
  ${guide('toe','Toe styles')}${guide('heel','Heel options')}
  <input type="hidden" name="shaft" value="${h(x.shaft||choices.shaft[0])}">${guide('shaft','Shaft design')}
  <div class="bar"><small>Your details</small><div class="fields">${select('size','US boot size',['',...choices.size],x.size)}${select('width','Width · D is standard',choices.width,x.width||'D')}${field('contact','Name',x.contact,'text','maxlength="90"')}${field('phone','Phone',x.phone,'tel','maxlength="35"')}</div></div>
@@ -112,16 +141,15 @@ function designer(x={},edit=''){
  <p>Request opens an email draft to victorsanzmusic@gmail.com. For a trackable quote, use the cart.</p></form></div></section>`
  const f=$('#pair')
  if(!f.elements)return
- f.oninput=f.onchange=()=>refreshDesign(f)
+ f.oninput=f.onchange=ev=>{if(['toe','heel'].includes(ev.target.name)&&angle!=='full')angle=ev.target.name;refreshDesign(f)}
  refreshDesign(f,true)
 }
 function refreshDesign(f,updateImage=false){
  const e=f.elements,leather=e.leather.value,opts=choices.finishes[leather]
  if(!Object.hasOwn(opts,e.color.value))e.color.value=Object.keys(opts)[0]
  const x=Object.fromEntries(new FormData(f)),photo=finish(x)
+ drawDesign(x,updateImage)
  if(updateImage){
- $('#model').innerHTML=photo?img(photo,x.color+' '+leather+' reference boot','photo'):img('Monogram.svg','Vittorio','inquiry')
- $('#finishLabel').textContent=photo?x.color+' · '+leather+' · Reference image':leather+' · Ask the workshop for a hide sample'
  $('#colors').innerHTML=photo?'<small>Color</small><div class="wrap">'+Object.keys(opts).map(c=>`<button type="button" class="chip" data-act="choose" data-v="color" data-choice="${h(c)}"><i style="background:${colors[c]}"></i>${h(c)}</button>`).join('')+'</div>':'<p>Inquiry only. Include your preferred color in the notes.</p>'
  }
  syncGuide(f)
@@ -132,9 +160,9 @@ function requestLink(x){
 }
 
 function bag(){
- $('#view').innerHTML='<section class="narrow"><h1>Your cart</h1>'+cart.map((x,i)=>`<article class="row"><div style="width:92px">${img(itemPhoto(x),'','thumb')}</div><div style="flex:1"><h3>${h(itemName(x))}</h3>${specs(x)}</div>${custom(x)?btn('revise','Edit pair',i):''}${btn('remove','Remove',i)}</article>`).join('')+(cart.length?`<form id="order"><h2>Delivery details</h2><div class="fields">${field('name','Full name',cart.find(x=>x.contact)?.contact)}${field('email','Email','','email')}${field('address','Street and unit')}${field('city','City')}${field('state','State / region')}${field('zip','Postal code')}${field('country','Country','US')}</div><p>Custom or restricted pairs require a quote. The workshop confirms availability, tax and shipping before payment.</p>${submit(demo?'Create test order':'Continue to checkout or quote')}</form>`:'<p>Your cart is empty.</p>'+link('shop','Explore boots','btn'))+'</section>'
+ $('#view').innerHTML='<section class="narrow"><h1>Your cart</h1>'+cart.map((x,i)=>`<article class="row"><div style="width:92px">${itemVisual(x)}</div><div style="flex:1"><h3>${h(itemName(x))}</h3>${specs(x)}</div>${custom(x)?btn('revise','Edit pair',i):''}${btn('remove','Remove',i)}</article>`).join('')+(cart.length?`<form id="order"><h2>Delivery details</h2><div class="fields">${field('name','Full name',cart.find(x=>x.contact)?.contact)}${field('email','Email','','email')}${field('address','Street and unit')}${field('city','City')}${field('state','State / region')}${field('zip','Postal code')}${field('country','Country','US')}</div><p>Custom or restricted pairs require a quote. The workshop confirms availability, tax and shipping before payment.</p>${submit(demo?'Create test order':'Continue to checkout or quote')}</form>`:'<p>Your cart is empty.</p>'+link('shop','Explore boots','btn'))+'</section>'
 }
-function orderStatus(o){return '<article><small>'+h(o.status)+'</small><h3>'+h(o.id)+'</h3>'+o.items.map(x=>'<p>'+h(x.name)+' · '+specs(x)+'</p>').join('')+(o.total?'Total '+money(o.total):'Awaiting quote')+'<p>'+h(o.tracking)+'</p>'+(!demo&&o.status==='Quoted'?btn('pay','Pay with Stripe',o.id):'')+'</article>'}
+function orderStatus(o){return '<article><small>'+h(o.status)+'</small><h3>'+h(o.id)+'</h3>'+o.items.map(x=>(custom(x)?itemVisual(x):'')+'<p>'+h(x.name)+' · '+specs(x)+'</p>').join('')+(o.total?'Total '+money(o.total):'Awaiting quote')+'<p>'+h(o.tracking)+'</p>'+(!demo&&o.status==='Quoted'?btn('pay','Pay with Stripe',o.id):'')+'</article>'}
 const tabs=['Overview','Orders','Products','Collections','Media','Custom shop','Customers','Storefront']
 const paid=o=>['Paid','In production','Shipped','Delivered'].includes(o.status)
 function admin(){
@@ -147,7 +175,7 @@ function admin(){
  if(tab==='Products')box.innerHTML=btn('edit','New product')+db.products.map(p=>'<article class="row">'+img(p.image,'','thumb')+'<div style="flex:1">'+h(p.name)+'<br><small>'+h(p.group)+' / '+(!p.active?'Archived':p.direct?money(p.price)+' · '+p.stock+' available':'Quote')+'</small></div>'+btn('edit','Edit',p.slug)+'</article>').join('')
  if(tab==='Collections')box.innerHTML='<form id="group" class="wrap">'+field('group','New collection')+submit('Add')+'</form>'+db.groups.map(g=>'<article class="row">'+h(g)+' · '+db.products.filter(p=>p.group===g).length+' designs'+btn('rename','Rename',g)+btn('drop','Remove',g)+'</article>').join('')
  if(tab==='Storefront')box.innerHTML='<form id="home">'+field('headline','Homepage headline',db.headline)+pick('hero','Homepage photograph',db.hero)+'<br>'+submit('Save homepage')+'</form>'
- if(tab==='Custom shop')box.innerHTML=studioSettings()
+ if(tab==='Custom shop')box.innerHTML=matchSettings()+studioSettings()
  if(tab==='Media')library()
 }
 function orderList(os){return os.map(o=>'<article><small>'+h(o.status)+' / '+h(o.created?.slice(0,10))+'</small><h3>'+h(o.name)+' · '+money(o.total)+'</h3>'+h(o.email)+'<p>'+h(o.id)+'</p>'+btn('manage','Manage',o.id)+'</article>').join('')||'<p>New orders will appear here.</p>'}
@@ -156,7 +184,7 @@ function edit(id){
  let p=product(id)||{stock:0,price:0,active:true}
  modal(`<form id="product" data-id="${h(id)}"><h2>${id?'Edit':'New'} product</h2><div class="fields">${field('name','Product name',p.name)}${select('group','Collection',db.groups,p.group)}${field('price','Price USD',p.price,'number','required min="0" step=".01"')}${field('stock','Available pairs',p.stock,'number','required min="0" step="1"')}${select('active','Visibility',['Published','Archived'],p.active?'Published':'Archived')}${select('direct','Checkout',['Workshop quote','Direct sale'],p.direct?'Direct sale':'Workshop quote')}${pick('image','Cover photo',p.image)}${field('title','SEO title',p.title,'text','')}${field('slug','URL slug',id,'text',id?'readonly':'placeholder="Auto from name"')}</div><label>Description / meta description<textarea name="description" required>${h(p.description)}</textarea></label><p>Additional gallery images</p><div class="wrap">${db.media.map(m=>`<label><input type="checkbox" name="gallery" value="${h(m.id)}" ${p.gallery?.includes(m.id)?'checked':''}>${img(m.id,m.name,'thumb')}</label>`).join('')}</div><br>${submit('Save product')}</form>`)
 }
-const usage=id=>[...Object.entries(photoSlots()).filter(([file])=>reference(file)===id).map(([,title])=>'Designer · '+title),...(db.hero===id?['Homepage']:[]),...db.products.filter(p=>p.image===id||p.gallery?.includes(id)).map(p=>p.name)]
+const usage=id=>[...Object.entries(db.finishedPairs||{}).filter(([,m])=>m===id).map(([k])=>k),...Object.entries(photoSlots()).filter(([file])=>reference(file)===id).map(([,title])=>'Designer · '+title),...(db.hero===id?['Homepage']:[]),...db.products.filter(p=>p.image===id||p.gallery?.includes(id)).map(p=>p.name)]
 function library(){
  $('#panel').innerHTML=`<label>Upload images · JPEG, PNG or WebP · up to 6 MB each<input type="file" id="upload" multiple accept="image/png,image/jpeg,image/webp"></label><p id="progress">Public product photography only. Files are optimized as WebP. Review alt text before publishing.</p><div class="fields"><input id="find" placeholder="Search filenames, tags, captions or alt text">${select('filter','Show',['All images','Missing alt text','Unused'])}</div><br><div class="grid" id="files"></div>`
  function draw(){
@@ -203,10 +231,19 @@ async function action(a,v,b){
  case 'close':return $('dialog').remove()
  case 'photo':$('.photo').src=source(v);$('.photo').alt=media(v).alt;$('#caption').textContent=media(v).caption||'Select the image to enlarge';return
  case 'revise':go('custom');return designer(cart[+v],v)
+ case 'unmatch':delete db.finishedPairs[v];return change()
+ case 'angle':angle=v;return drawDesign(Object.fromEntries(new FormData($('#pair'))))
+ case 'zoomBoot':{
+ const pair=Object.fromEntries(new FormData($('#pair')))
+ if(angle==='full'&&matched(pair))return modal('<p>Workshop photo · '+h(modelKey(pair))+'</p>'+img(matched(pair),modelKey(pair),'sampleBoot'))
+ return modal('<div class="largeBoot">'+renderBoot(pair,angle)+'</div><p>Design illustration · '+h([pair.color,pair.leather,pair.toe+' toe',pair.heel+' heel',pair.shaft].join(' · '))+'</p>')
+ }
+ case 'sample':return modal('<p>Leather sample only. This photo does not reflect your custom shapes.</p>'+img(v,'Leather reference','sampleBoot'))
  case 'choose':{
  const f=$('#pair')
  f.elements[v].value=b.dataset.choice
  if(!custom({slug:f.elements.slug.value}))return syncGuide(f)
+ if(angle!=='full')angle=['toe','heel','shaft'].includes(v)?v:'full'
  return refreshDesign(f,v==='leather'||v==='color')
  }
  case 'email':{
@@ -270,6 +307,12 @@ document.onsubmit=async e=>{
  }
  Object.assign(o,d);if(demo)save('orders',orders);$('dialog').remove();return admin()}
  case 'group':if(!slug(d.group)||db.groups.some(x=>slug(x)===slug(d.group)))throw Error('Choose a unique collection');db.groups.push(d.group.trim());break
+ case 'match':{
+ const [leather,color]=d.finish.split(' | ')
+ if(!media(d.photo)?.alt?.trim())throw Error('Add alt text to this photograph first')
+ db.finishedPairs??={}
+ db.finishedPairs[modelKey({...d,leather,color})]=d.photo
+ break}
  case 'references':db.designPhotos=Object.fromEntries(Object.entries(d).filter(([,v])=>v));break
  case 'home':Object.assign(db,d);break
  case 'product':{

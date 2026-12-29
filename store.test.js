@@ -102,3 +102,44 @@ test('material and color changes preserve other selections',async()=>{
  assert.equal(f.data.size,pair.size)
  assert.match(nodes['#summary'].textContent,/Lizard/)
 })
+test('all leather, toe, heel and shaft combinations produce a complete illustration',()=>{
+ let count=0
+ for(const [leather,opts] of Object.entries(design.finishes))for(const color of Object.keys(opts)){
+ const models=new Set()
+ for(const toe of design.toe)for(const heel of design.heel)for(const shaft of design.shaft){
+ const html=c.renderBoot({leather,color,toe,heel,shaft})
+ assert.doesNotMatch(html,/undefined|NaN|Infinity/)
+ for(const [,file] of html.matchAll(/href="\/([^"]+)"/g))assert.ok(fs.existsSync('dist/'+file))
+ models.add(html.replace(/vb\d+-/g,'vb-').replace(/aria-label="[^"]+"/,''))
+ count++
+ }
+ assert.equal(models.size,168)
+ }
+ assert.equal(count,2352)
+})
+test('guide clicks redraw boot, zoom and toe view and custom cart use selected geometry',async()=>{
+ const f=dom('#pair')
+ f.data={...pair}
+ run("angle='full';refreshDesign($('#pair'),true)")
+ const markup=()=>nodes['#model'].innerHTML.replace(/vb\d+-/g,'vb-').replace(/aria-label="[^"]+"/g,'')
+ for(const [k,v] of [['toe','Snip'],['heel','Tall cowboy'],['shaft','Lion mane']]){
+ const last=markup()
+ await c.action('choose',k,{dataset:{choice:v}})
+ assert.notEqual(markup(),last)
+ }
+ await c.action('angle','toe')
+ assert.match(markup(),/viewBox="-7 -5 214 217"/)
+ await c.action('zoomBoot')
+ assert.match(nodes.dialog.innerHTML,/Snip toe/)
+ await submit('pair',f.data,'')
+ assert.match(nodes['#view'].innerHTML,/Tall cowboy heel · Lion mane shaft/)
+})
+test('only an exact five-option photo match replaces the full illustration',async()=>{
+ await submit('match',{finish:'Roughout | Cognac',toe:pair.toe,heel:pair.heel,shaft:pair.shaft,photo:'3.webp'})
+ run("angle='full'")
+ c.drawDesign(pair,true)
+ assert.match(nodes['#model'].innerHTML,/matchPhoto/)
+ c.drawDesign({...pair,toe:'Round'})
+ assert.doesNotMatch(nodes['#model'].innerHTML,/matchPhoto/)
+ assert.match(nodes['#model'].innerHTML,/madeBoot/)
+})

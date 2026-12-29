@@ -16,6 +16,7 @@ if(url){
 }
 const live=PUBLIC_LAUNCH==='yes',dist='dist/'
 fs.rmSync(dist,{recursive:true,force:true});fs.cpSync('public',dist,{recursive:true})
+fs.writeFileSync(dist+'app.js',fs.readFileSync('boot.js','utf8')+'\n'+fs.readFileSync('public/app.js','utf8'))
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const json=x=>JSON.stringify(x).replaceAll('<','\\u003c')
 const file=id=>catalog.media?.find(m=>m.id===id)

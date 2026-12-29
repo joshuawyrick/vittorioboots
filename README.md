@@ -33,3 +33,9 @@ Owner tools include order stages, gross paid sales, customers, CSV export, produ
 ## Custom shop
 
 Use /custom or the legacy /#boots link. The leather and color preview is illustrative. Four shaft references, seven toe shapes and six heel heights are selectable. Use Media to upload approved assets and Custom shop in the dashboard to assign them. Check the proposed colors, fit ranges and approximate heights with Vittorio before going live. Alligator tail cut and lizard are inquiry only. Every custom cart item, including in a mixed order, requires workshop review. Request this design opens an email draft and does not save or send it automatically. Deploy the updated store function with its sibling _shared folder before enabling connected custom orders.
+
+### Custom boot preview
+
+The build prepends boot.js to the app. The SVG renderer draws an illustrative boot and detail views from the same five options recorded in the cart. Materials and embroidery use sample textures. Inquiry-only hides use a neutral fill. Size, width, custom text and natural hide variations are not simulated. These illustrations are not manufacturing patterns.
+
+To substitute a photo of a completed design, upload an approved image through Media, add alt text and choose Custom shop → Finished pair photographs. Assign the exact leather, color, toe, heel and shaft combination. Check a second combination to confirm it returns to the illustration. The Photo button separately shows a general leather reference.
