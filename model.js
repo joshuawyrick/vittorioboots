@@ -2,8 +2,8 @@
 function bootGeometry(x){
  const tau=2*Math.PI, mix=(a,b,t)=>a+(b-a)*t, sat=t=>Math.max(0,Math.min(1,t)), smooth=t=>sat(t)**2*(3-2*sat(t))
  const [toe,heel,shaft]=['toe','heel','shaft'].map(k=>Math.max(0,choices[k].indexOf(x[k])))
- const [rise,rake,breast]=[[25,1,-56],[28,4,-58],[29,1,-59],[32,10,-64],[35,16,-68],[38,13,-66]][heel]
- const [length,power,taper]=[[149,.54,.07],[147,.21,.15],[149,.27,.29],[145,.15,.01],[155,.23,.47],[163,.2,.77],[139,.5,0]][toe]
+ const [rise,rake,breast]=[[25,1,-56],[28,4,-56],[29,6,-59],[32,10,-62],[35,13,-65],[38,15,-67]][heel]
+ const [length,power,taper]=[[149,.54,.07],[147,.21,.15],[149,.27,.29],[145,.15,.01],[155,.105,.66],[160,.32,.62],[139,.5,0]][toe]
  const [sin,cos,abs]=[Math.sin,Math.cos,Math.abs]
  const pow=(v,n)=>Math.sign(v)*Math.pow(abs(v),n)
  const base=X=>rise*(1-smooth((X+69)/119))+9*Math.pow(sat((X-65)/91),2)

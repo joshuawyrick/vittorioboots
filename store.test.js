@@ -167,3 +167,22 @@ test('workshop files are attributed and the archive stays out of web builds',()=
  assert.ok(!fs.existsSync('dist/media-archive'))
  for(const a of data.assets){assert.ok(read(a.src));assert.ok(a.alt.length>12);assert.ok(/^[a-z0-9-]+\.webp$/.test(a.src))}
 })
+test('supplied guide images and all 13 selectable regions on both forms',async()=>{
+ const f=dom('#pair')
+ f.elements={toe:{value:'Round'},heel:{value:'Cowboy'},slug:{value:'stock'}}
+ for(const key of ['toe','heel']){
+  const chart=run('charts.'+key)
+  assert.equal(chart.rects.length,design[key].length)
+  assert.equal(fs.readFileSync('dist/'+chart.file,'ascii').slice(8,12),'WEBP')
+  for(const [x,y,w,h] of chart.rects)assert.ok(x>=0&&y>=0&&x+w<=chart.width&&y+h<=chart.height)
+  const html=c.guide(key,key)
+  assert.equal(html.split(chart.file).length-1,design[key].length)
+  await c.action('chart',key)
+  assert.ok(nodes.dialog.innerHTML.includes(chart.file))
+  for(const v of design[key]){
+   await c.action('pickChart',key,{dataset:{choice:v}})
+   assert.equal(f.elements[key].value,v)
+  }
+ }
+ assert.match(c.guide('heel','Heel'),/Cowboy \(standard\)/)
+})

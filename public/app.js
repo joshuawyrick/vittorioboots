@@ -11,7 +11,7 @@ const img=(id,alt='',cls='')=>`<img class="${cls}" src="${h(source(id))}" alt="$
 const link=(path,t,c='')=>`<a class="${c}" href="${window.assets?'#':''}/${path}">${h(t)}</a>`
 const btn=(act,t,v='',c='')=>`<button type="button" data-act="${act}" data-v="${h(v)}" class="${c}">${h(t)}</button>`
 const field=(name,label,v='',type='text',attrs='required')=>`<label>${h(label)}<input name="${name}" type="${type}" value="${h(v)}" ${attrs}></label>`
-const select=(name,t,opts,v)=>`<label>${h(t)}<select name="${name}" required>${opts.map(o=>`<option value="${h(o)}" ${o===v?'selected':''}>${h(o||'Choose…')}</option>`).join('')}</select></label>`
+const select=(name,t,opts,v)=>`<label>${h(t)}<select name="${name}" required>${opts.map(o=>`<option value="${h(o)}" ${o===v?'selected':''}>${h(name==='heel'&&o==='Cowboy'?'Cowboy (standard)':o||'Choose…')}</option>`).join('')}</select></label>`
 const submit=t=>`<button class="gold">${h(t)}</button>`
 function note(t){$('#note')?.remove();let n=document.createElement('div');n.id='note';n.textContent=t;n.role='status';document.body.append(n);clearTimeout(timer);timer=setTimeout(()=>n.remove(),4800)}
 function modal(html){$('dialog')?.remove();document.body.insertAdjacentHTML('beforeend','<dialog>'+btn('close','Close ×')+html+'</dialog>');$('dialog').showModal()}
@@ -100,7 +100,7 @@ function matchSettings(){
 }
 function studioSettings(){
  return '<form id="references"><p>Upload photos in Media first. Assign a replacement for any sample below. A blank selection restores the original reference.</p><div class="fields">'+Object.entries(photoSlots()).map(([id,label])=>
- '<article>'+img(reference(id),label,'thumb')+'<label>'+h(label)+'<select name="'+id+'"><option value="">Original reference</option>'+db.media.map(m=>'<option value="'+h(m.id)+'" '+(db.designPhotos?.[id]===m.id?'selected':'')+'>'+h(m.name)+'</option>').join('')+'</select></label></article>').join('')+'</div><br>'+submit('Save references')+'</form>'
+ '<article>'+(/^(toe|heel)\d/.test(id)?chartImage(id.slice(0,-6),Number(id.at(-6))):img(reference(id),label,'thumb'))+'<label>'+h(label)+'<select name="'+id+'"><option value="">Original reference</option>'+db.media.map(m=>'<option value="'+h(m.id)+'" '+(db.designPhotos?.[id]===m.id?'selected':'')+'>'+h(m.name)+'</option>').join('')+'</select></label></article>').join('')+'</div><br>'+submit('Save references')+'</form>'
 }
 const itemName=x=>custom(x)?'Custom cowboy boots':product(x.slug)?.name||'Unavailable'
 const itemPhoto=x=>custom(x)?finish(x)||'Monogram.svg':product(x.slug)?.image||'Monogram.svg'
@@ -108,9 +108,34 @@ function description(x){
  return [x.leather,x.color,x.size?'US '+x.size:'',x.width,x.toe+' toe',x.heel+' heel',x.shaft+' shaft',custom(x)?'Branded V':'',x.notes,x.contact,x.phone].filter(Boolean).join(' · ')
 }
 const specs=x=>h(description(x))
+// Use the supplied charts directly. Source rectangles follow the option order in design.js.
+const charts={
+ toe:{file:'vittorio-cowboy-boot-toe-styles.webp',width:1495,height:999,
+  rects:[[30,72,352,359],[396,72,348,359],[760,72,345,359],[1124,72,358,359],[107,511,324,391],[536,511,330,391],[964,511,340,391]]},
+ heel:{file:'vittorio-cowboy-boot-heel-options.webp',width:1320,height:915,
+  rects:[[10,195,218,307],[231,195,212,307],[447,195,214,307],[665,195,216,307],[885,195,208,307],[1098,195,220,307]]}
+}
+function chartImage(key,i){
+ const id=key+i+'.webp'
+ if(!charts[key]||reference(id)!==id)return img(reference(id),'')
+ const {rects,file,width,height}=charts[key], [x,y,w,l]=rects[i]
+ return `<svg class="chartTile" aria-hidden="true" viewBox="${x} ${y} ${w} ${l}" preserveAspectRatio="xMidYMid meet" overflow="hidden"><image width="${width}" height="${height}" href="${h(source(file))}"/></svg>`
+}
+function choiceLabel(key,i){
+ const v=choices[key][i]
+ return key==='heel'?v+(v==='Cowboy'?' (standard)':'')+' · ≈ '+choices.height[i]:v
+}
+function openChart(key){
+ const chart=charts[key],current=$('#pair').elements[key].value
+ const label=key==='toe'?'Cowboy boot toe styles':'Cowboy boot heel options'
+ const captions=choices[key].map((_,i)=>choiceLabel(key,i))
+ modal(`<div class="chartViewer"><div class="row"><h3>${label}</h3>${btn('chartZoom','Full size')}</div>
+ <div class="chartPan" tabindex="0"><img src="${h(source(chart.file))}" alt="Vittorio ${label} — ${h(captions.join(', '))}"></div>
+ <div class="wrap">${choices[key].map((v,i)=>`<button type="button" data-act="pickChart" data-v="${key}" data-choice="${h(v)}" aria-pressed="${current===v}">${h(captions[i])}</button>`).join('')}</div></div>`)
+}
 function guide(key,title){
  return '<fieldset class="guide '+key+'"><legend>'+title+'</legend>'+choices[key].map((v,i)=>
- `<button type="button" data-act="choose" data-v="${key}" data-choice="${h(v)}" aria-pressed="false">${img(reference(key+i+'.webp'),'')}<span>${h(v)}${key==='heel'?'<em>'+choices.height[i]+'</em>':''}</span></button>`).join('')+'</fieldset>'
+ `<button type="button" data-act="choose" data-v="${key}" data-choice="${h(v)}" aria-pressed="false">${chartImage(key,i)}<span>${h(v)}${key==='heel'? (v==='Cowboy'?' (standard)':'')+'<em>≈ '+choices.height[i]+'</em>':''}</span></button>`).join('')+(charts[key]?btn('chart','View full '+key+' guide',key,'openChart'):'')+'</fieldset>'
 }
 function syncGuide(f){
  for(const el of f.querySelectorAll('[data-choice]'))el.setAttribute('aria-pressed',String(f.elements[el.dataset.v].value===el.dataset.choice))
@@ -266,6 +291,9 @@ async function action(a,v,b){
  return modal('<div class="largeBoot">'+renderBoot(pair,angle)+'</div><p>Design illustration · '+h([pair.color,pair.leather,pair.toe+' toe',pair.heel+' heel',pair.shaft].join(' · '))+'</p>')
  }
  case 'sample':return modal('<p>Leather sample only. This photo does not reflect your custom shapes.</p>'+img(v,'Leather reference','sampleBoot'))
+ case 'chart':return openChart(v)
+ case 'chartZoom':b.textContent=$('.chartPan').classList.toggle('nativeSize')?'Fit to screen':'Full size';return
+ case 'pickChart':$('dialog').remove();return action('choose',v,b)
  case 'choose':{
  const f=$('#pair')
  f.elements[v].value=b.dataset.choice

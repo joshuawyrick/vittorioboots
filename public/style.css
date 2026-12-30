@@ -86,3 +86,16 @@
 .views{flex-wrap:wrap}
 .views button{padding:7px 10px}
 @media(max-width:680px){#spin{height:clamp(165px,31svh,310px);margin-bottom:4px}.orbitButtons{padding:2px}.orbitButtons button{padding:6px;min-width:31px}.studio .views{gap:2px}.studio .views button{padding:4px 2px}.studio #finishLabel{font-size:11px}.studio :is(input,select,textarea){scroll-margin-top:calc(31svh + 170px)}}
+.chartTile{display:block;width:100%;height:auto;max-height:175px;pointer-events:none}
+article>.chartTile{width:86px;margin-bottom:10px}
+.guide .openChart{grid-column:1/-1;padding:11px;color:var(--gold);border-color:#816338}
+.chartViewer{width:min(84vw,1180px)}
+.chartViewer .row{margin:6px 0 12px}
+.chartViewer h3{margin:0;font-size:22px}
+.chartPan{overflow:auto;max-height:60svh;background:#100d09}
+.chartPan img{display:block;margin:auto;max-width:100%;max-height:60svh}
+.chartPan.nativeSize img{max-width:none;max-height:none}
+.chartViewer .wrap{margin-top:14px;gap:7px}
+.chartViewer .wrap button{font-size:13px;text-transform:none;letter-spacing:0;padding:10px}
+.chartViewer button[aria-pressed=true]{background:var(--gold);color:#100e0b}
+@media(max-width:520px){.guide.toe{grid-template-columns:repeat(3,minmax(0,1fr))}.chartViewer .wrap button{flex:1 0 44%}.chartViewer h3{font-size:19px}}
