@@ -7,7 +7,12 @@ let db=demo?read('catalog',config.catalog):config.catalog, cart=read('cart',[]),
 const active=()=>db.products.filter(x=>x.active),product=id=>db.products.find(p=>p.slug===id)
 const media=id=>db.media?.find(m=>m.id===id)
 const source=id=>{const url=media(id)?.src||id;return window.assets?.[url]||(/^(https:|data:image|blob:)/.test(url)?url:'/'+url)}
-const img=(id,alt='',cls='')=>`<img class="${cls}" src="${h(source(id))}" alt="${h(media(id)?.alt||alt)}" loading="lazy">`
+const img=(id,alt='',cls='',priority=false)=>{
+ const src=media(id)?.src||id
+ const attrs=window.assets?'':photoAttrs(config.sizes,src,cls||'thumb')
+ const eager=priority||cls==='photo'||id.endsWith('.svg')
+ return `<img class="${cls}"${attrs} src="${h(source(id))}" alt="${cls==='fill'?'':h(media(id)?.alt||alt)}" decoding="async" ${eager?'fetchpriority="high"':'loading="lazy"'}>`
+}
 const link=(path,t,c='')=>`<a class="${c}" href="${window.assets?'#':''}/${path}">${h(t)}</a>`
 const btn=(act,t,v='',c='')=>`<button type="button" data-act="${act}" data-v="${h(v)}" class="${c}">${h(t)}</button>`
 const field=(name,label,v='',type='text',attrs='required')=>`<label>${h(label)}<input name="${name}" type="${type}" value="${h(v)}" ${attrs}></label>`
@@ -35,6 +40,7 @@ function init(){
   db.designPhotos={...seed.designPhotos,...db.designPhotos}
   db.catalogEdition=2
  }
+ refreshCopy(db,config.copyDefaults)
  cart=cart.filter(x=>x.slug==='custom-pair'||product(x.slug)?.active)
  saved=saved.filter(id=>product(id)?.active)
  db.hero??='bench.webp'
@@ -43,28 +49,45 @@ const route=()=>decodeURIComponent((window.assets?location.hash.slice(1):locatio
 function go(path){history.pushState(null,'',(window.assets?'#':'')+'/'+path);render();scrollTo(0,0)}
 window.onpopstate=render
 function cards(ps){
- return '<div class="grid productGrid">'+ps.map(p=>`<div class="card">
+ return '<div class="grid productGrid">'+ps.map((p,i)=>`<div class="card">
   <a href="${window.assets?'#':''}/products/${p.slug}">
-   <div class="productFrame"><img class="fill" src="${h(source(p.image))}" alt="" aria-hidden="true" loading="lazy">${img(p.image,p.name,'front')}</div>
+   <div class="productFrame">${img(p.image,'','fill')}${img(p.image,p.name,'front',i===0&&!!route())}</div>
    <div class="cardInfo"><div class="priceLine"><small>${p.number?'No. '+String(p.number).padStart(2,'0'):h(p.group)}</small><span>${p.price?money(p.price):'Request a quote'}</span></div>
    <h3>${h(p.name)}</h3></div>
   </a>${btn('save',saved.includes(p.slug)?'♥':'♡',p.slug,'heart')}
  </div>`).join('')+'</div>'+(ps.length?'':'<p>No pairs here yet.</p>')
 }
-function groups(){return '<div class="wrap">'+db.groups.map(g=>link('collections/'+encodeURIComponent(g.toLowerCase()),g,'btn')).join('')+'</div>'}
+const departmentLinks=()=>Object.entries(config.departments).map(([path,d])=>link(path,d.name,'btn')).join('')
+const guideLinks=()=>Object.entries(config.guides).map(([path,g])=>link(path,g.name)).join('')
+function groups(){return '<div class="wrap">'+link('shop','All boots','btn')+departmentLinks()+db.groups.filter(g=>active().some(p=>p.group===g)).map(g=>link('collections/'+encodeURIComponent(g.toLowerCase()),g,'btn')).join('')+'</div>'}
+function matchesQuery(p,q){
+ const words=s=>s.toLowerCase().replace(/['’]/g,'').split(/[^a-z0-9]+/).filter(Boolean)
+ const tokens=words([p.name,p.description,p.group,p.details,'custom cowboy boots',p.department==='Both'?'mens womens':(p.department||'')+'s'].join(' '))
+ return words(q).every(w=>tokens.some(t=>t.startsWith(w)))
+}
+function setHead(info){
+ document.title=info.title
+ if(!document.head)return
+ document.head.querySelectorAll('[data-route]').forEach(x=>x.remove())
+ document.head.insertAdjacentHTML('beforeend',metadata(info,h))
+}
 function render(){
  init();$('dialog')?.remove()
  const [page,id]=['#boots','#custom'].includes(location.hash)?['custom']:route().split('/')
- main.innerHTML=(!config.live?'<div class="preview">'+(demo?'Preview · Local test orders only':'Store review · Unpublished catalog')+'</div>':'')+`<header><a href="${window.assets?'#':''}/">${img('Monogram.svg','Vittorio home')}</a><nav>${btn('menu','☰ Menu')}${link('shop','Shop','desktop')}${link('custom','Custom shop','desktop')}</nav><nav>${link('track','Track','desktop')}${link('saved','♡ '+saved.length,'desktop')}${link('cart','Cart '+cart.length,'btn')}</nav></header><div id="view"></div><footer>${img('Vittorio.svg','Vittorio Handcrafted Boots')}${link('shop','Shop')}${link('custom','Custom shop')}${link('track','Track order')}${link('admin','Workshop login')}</footer>`
+ const info=pageInfo(page==='custom'?'custom':route(),db,config)
+ setHead(info)
+ main.innerHTML=(!config.live?'<div class="preview">'+(demo?'Preview · Local test orders only':'Store review · Unpublished catalog')+'</div>':'')+`<header><a href="${window.assets?'#':''}/">${img('Monogram.svg','Vittorio home')}</a><nav>${btn('menu','☰ Menu')}${link('mens-cowboy-boots','Men','desktop')}${link('womens-cowboy-boots','Women','desktop')}${link('shop','Shop','desktop')}${link('custom','Custom shop','desktop')}</nav><nav>${link('track','Track','desktop')}${link('saved','♡ '+saved.length,'desktop')}${link('cart','Cart '+cart.length,'btn')}</nav></header><div id="view"></div><footer>${img('Vittorio.svg','Vittorio Handcrafted Boots')}${link('shop','Shop')}${link('custom','Custom shop')}${guideLinks()}${link('track','Track order')}${link('admin','Workshop login')}</footer>`
  const view=$('#view')
  if(!page){
- view.innerHTML=`<div class="hero"><div>${img('Vittorio.svg','Vittorio Handcrafted Boots')}<h1>${h(db.headline)}</h1>${link('shop','Shop collection','btn gold')}${link('custom','Design your pair','btn')}</div></div><section><small>Vittorio / The collection</small><div class="row"><h2>Selected pairs</h2>${link('shop','View all →','btn')}</div>${cards(active().slice(0,3))}<h2>Shop by leather</h2>${groups()}</section>`
+ view.innerHTML=`<div class="hero"><div>${img('Vittorio.svg','Vittorio Handcrafted Boots')}<h1>${h(db.headline)}</h1>${link('mens-cowboy-boots','Shop men','btn gold')}${link('womens-cowboy-boots','Shop women','btn gold')}${link('custom','Design your pair','btn')}</div></div><section><small>Vittorio / The collection</small><div class="row"><h2>Selected pairs</h2>${link('shop','View all →','btn')}</div>${cards(active().slice(0,3))}<h2>Shop the collection</h2>${groups()}</section>`
  $('.hero').style.backgroundImage='linear-gradient('+(innerWidth<681?'0deg,#0c0805 5%,transparent 75%':'90deg,#090604aa,transparent 72%')+'),url("'+source(db.hero)+'")'
- }else if(['shop','collections','saved'].includes(page)){
- const g=db.groups.find(x=>x.toLowerCase()===id)
- const ps=active().filter(p=>page==='saved'?saved.includes(p.slug):page==='shop'||p.group===g)
- view.innerHTML=`<section><small>Vittorio / ${ps.length} designs</small><h1>${h(g|| (page==='saved'?'Saved pairs':'The collection'))}</h1>${groups()}<div class="bar"><input id="q" placeholder="Search boots by name or leather" aria-label="Search boots"></div><div id="results">${cards(ps)}</div></section>`
- $('#q').oninput=e=>$('#results').innerHTML=cards(ps.filter(p=>(p.name+' '+p.group).toLowerCase().includes(e.target.value.toLowerCase())))
+ }else if(info.guide){
+ const g=info.guide
+ view.innerHTML=`<section class="narrow"><small>Vittorio / Fit guide</small><h1>${h(g.name)}</h1><p>${h(g.description)}</p>${img(g.image,g.name,'guidePhoto',true)}${g.sections.map(([title,body])=>'<h2>'+h(title)+'</h2><p>'+h(body)+'</p>').join('')}${link('custom','Design your pair','btn gold')}</section>`
+ }else if(info.collection||page==='saved'){
+ const ps=page==='saved'?active().filter(p=>saved.includes(p.slug)):info.items
+ view.innerHTML=`<section><small>Vittorio / ${ps.length} designs</small><h1>${h(page==='saved'?'Saved pairs':info.heading)}</h1>${info.department?'<p class="intro">'+h(info.description)+'</p>':''}${groups()}<div class="bar"><input id="q" placeholder="Search boots by name or leather" aria-label="Search boots"></div><div id="results">${cards(ps)}</div></section>`
+ $('#q').oninput=e=>$('#results').innerHTML=cards(ps.filter(p=>matchesQuery(p,e.target.value)))
  }else if(page==='custom')designer()
  else if(page==='products')detail(active().find(p=>p.slug===id))
  else if(page==='cart')bag()
@@ -76,10 +99,18 @@ const toes=config.design.toe,heels=config.design.heel
 function detail(p){
  if(!p)return $('#view').innerHTML='<section>Design unavailable. '+link('shop','Browse boots')+'</section>'
  const photos=[p.image,...p.gallery||[]]
- $('#view').innerHTML=`<section>${link('shop','← All boots','btn')}<div class="split" style="margin-top:24px"><div class="pin">${img(p.image,p.name,'photo')}<p id="caption">${h(media(p.image)?.caption||'Select the image to enlarge')}</p>${photos.map(i=>`<button class="swatch" data-act="photo" data-v="${h(i)}">${img(i)}</button>`).join('')}</div><form id="pair"><small>${h(p.group)+' / Vittorio'}</small><h1>${h(p.name)}</h1><p>${h(p.description)}</p>${['3.webp','8.webp'].includes(p.image)?'<small>Illustration · Confirm hide with the workshop</small>':''}${'<h3>'+ (p.price?money(p.price):'Priced by request')+'</h3>'}
+ $('#view').innerHTML=`<section><nav class="crumbs">${pageInfo(route(),db,config).crumbs.slice(0,-1).map(([name,path])=>link(path,name)).join(' / ')}</nav><div class="split" style="margin-top:24px"><div class="pin">${img(p.image,p.name,'photo')}<p id="caption">${h(media(p.image)?.caption||'Select the image to enlarge')}</p>${(photos.length>1?photos:[]).map(i=>`<button class="swatch" data-act="photo" data-v="${h(i)}">${img(i)}</button>`).join('')}</div><form id="pair"><small>${h(p.group)+' / Vittorio'}</small><h1>${h(p.name)}</h1><p>${h(p.description)}</p>${['3.webp','8.webp'].includes(p.image)?'<small>Illustration · Confirm hide with the workshop</small>':''}${'<h3>'+ (p.price?money(p.price):'Priced by request')+'</h3>'}
+ ${p.details?'<details><summary>Materials and construction</summary><p>'+h(p.details)+'</p></details>':''}
  <input type="hidden" name="slug" value="${h(p.slug)}"><div class="fields bar">${select('size','US size',['',...Array.from({length:21},(_,i)=>5+i/2)])}${select('width','Width',['B','D','EE','EEE'],'D')}${select('toe','Toe',['As shown',...toes])}${select('heel','Heel',['As shown',...heels])}</div>${select('shaft','Shaft',['As shown','Classic calf','Lion mane','Classic scroll piping','Extended vamp'])}
- <details><summary>Toe & heel guide</summary>${guide("toe","Toe styles")}${guide("heel","Heel options")}<p>Round and roper toes have a curved front. Square and wide square have a flat front. French square, cutter and snip narrow toward the tip.</p><p>Roper and walking heels have a lower profile. Cowboy and riding heels have a more angled back. Confirm dimensions with the workshop.</p></details>
- <p>Photos show the reference design. Toe, heel and shaft changes are recorded for workshop review.</p><label>Design notes<textarea name="notes" maxlength="500"></textarea></label><br>${submit('Add to cart')}${btn('save',saved.includes(p.slug)?'♥ Saved':'♡ Save',p.slug)}</form></div></section>`
+ <details id="pairGuide"><summary>Toe & heel guide</summary><div id="optionsGuide"></div><p>Round and roper toes have a curved front. Square and wide square have a flat front. French square, cutter and snip narrow toward the tip.</p><p>Roper and walking heels have a lower profile. Cowboy and riding heels have a more angled back. Confirm dimensions with the workshop.</p></details>
+ <p>The photo shows the original pair. We’ll confirm your requested changes and price before payment.</p><label>Design notes<textarea name="notes" maxlength="500"></textarea></label><br>${submit('Add to cart')}${btn('save',saved.includes(p.slug)?'♥ Saved':'♡ Save',p.slug)}</form></div></section>`
+ const panel=$('#pairGuide')
+ panel.ontoggle=()=>{
+  if(!panel.open||panel.dataset?.ready)return
+  $('#optionsGuide').innerHTML=guide('toe','Toe styles')+guide('heel','Heel options')
+  panel.dataset.ready='yes'
+  syncGuide($('#pair'))
+ }
  $('#pair').onchange=()=>syncGuide($('#pair'))
 }
 const choices=config.design
@@ -172,7 +203,7 @@ function itemVisual(x){
 function designer(x={},edit=''){
  orbit=[.52,.145,1];angle=window.WebGLRenderingContext&&!webglFailed?'spin':'full';displayKey=''
  const leather=x.leather||'Smooth calf',color=x.color||'Black'
- $('#view').innerHTML=`<section class="studio"><h1 class="center">Custom Shop</h1><div class="split">
+ $('#view').innerHTML=`<section class="studio"><h1 class="center">Custom Cowboy Boots</h1><div class="split">
  <div class="pin"><div id="model"></div><p id="finishLabel" aria-live="polite"></p></div>
  <form id="pair" data-id="${edit}"><input type="hidden" name="slug" value="custom-pair">
  <small>Made to order</small><h2>Design your own pair</h2>
@@ -232,7 +263,7 @@ function orderList(os){return os.map(o=>'<article><small>'+h(o.status)+' / '+h(o
 const pick=(n,label,v)=>'<label>'+label+'<select name="'+n+'">'+db.media.map(m=>'<option value="'+h(m.id)+'" '+(m.id===v?'selected':'')+'>'+h(m.name)+'</option>').join('')+'</select></label>'
 function edit(id){
  let p=product(id)||{stock:0,price:0,active:true}
- modal(`<form id="product" data-id="${h(id)}"><h2>${id?'Edit':'New'} product</h2><div class="fields">${field('name','Product name',p.name)}${select('group','Collection',db.groups,p.group)}${field('price','Price USD',p.price,'number','required min="0" step=".01"')}${field('stock','Available pairs',p.stock,'number','required min="0" step="1"')}${select('active','Visibility',['Published','Archived'],p.active?'Published':'Archived')}${select('direct','Checkout',['Workshop quote','Direct sale'],p.direct?'Direct sale':'Workshop quote')}${pick('image','Cover photo',p.image)}${field('title','SEO title',p.title,'text','')}${field('slug','URL slug',id,'text',id?'readonly':'placeholder="Auto from name"')}</div><label>Description / meta description<textarea name="description" required>${h(p.description)}</textarea></label><p>Additional gallery images</p><div class="wrap">${db.media.map(m=>`<label><input type="checkbox" name="gallery" value="${h(m.id)}" ${p.gallery?.includes(m.id)?'checked':''}>${img(m.id,m.name,'thumb')}</label>`).join('')}</div><br>${submit('Save product')}</form>`)
+ modal(`<form id="product" data-id="${h(id)}"><h2>${id?'Edit':'New'} product</h2><div class="fields">${field('name','Product name',p.name)}${select('group','Collection',db.groups,p.group)}${select('department','Shopping page',['Neither','Men','Women','Both'],p.department)}${field('price','Price USD',p.price,'number','required min="0" step=".01"')}${field('stock','Available pairs',p.stock,'number','required min="0" step="1"')}${select('active','Visibility',['Published','Archived'],p.active?'Published':'Archived')}${select('direct','Checkout',['Workshop quote','Direct sale'],p.direct?'Direct sale':'Workshop quote')}${pick('image','Cover photo',p.image)}${field('title','SEO title',p.title,'text','')}${field('slug','URL slug',id,'text',id?'readonly':'placeholder="Auto from name"')}</div><label>Description / meta description<textarea name="description" required>${h(p.description)}</textarea></label><label>Materials and construction<textarea name="details">${h(p.details)}</textarea></label><p>Additional gallery images</p><div class="wrap">${db.media.map(m=>`<label><input type="checkbox" name="gallery" value="${h(m.id)}" ${p.gallery?.includes(m.id)?'checked':''}>${img(m.id,m.name,'thumb')}</label>`).join('')}</div><br>${submit('Save product')}</form>`)
 }
 const usage=id=>[...Object.entries(db.finishedPairs||{}).filter(([,m])=>m===id).map(([k])=>k),...Object.entries(photoSlots()).filter(([file])=>reference(file)===id).map(([,title])=>'Designer · '+title),...(db.hero===id?['Homepage']:[]),...db.products.filter(p=>p.image===id||p.gallery?.includes(id)).map(p=>p.name)]
 function library(){
@@ -277,9 +308,9 @@ function manage(id){
 async function loadOrders(){if(!demo&&token){orders=[];let page;do{page=await api('/rest/v1/orders?order=created.desc,id.desc&limit=500&offset='+orders.length);orders.push(...page)}while(page.length===500)}}
 async function action(a,v,b){
  switch(a){
- case 'menu':return modal(['','shop','custom','saved','track','cart'].map((p,i)=>link(p,['Home','Shop all','Custom shop','Saved pairs','Track order','Cart'][i])).join(''))
+ case 'menu':return modal(['','shop','mens-cowboy-boots','womens-cowboy-boots','custom','saved','track','cart'].map((p,i)=>link(p,['Home','Shop all','Men’s boots','Women’s boots','Custom shop','Saved pairs','Track order','Cart'][i])).join(''))
  case 'close':return $('dialog').remove()
- case 'photo':$('.photo').src=source(v);$('.photo').alt=media(v).alt;$('#caption').textContent=media(v).caption||'Select the image to enlarge';return
+ case 'photo':$('.photo').removeAttribute('srcset');$('.photo').src=source(v);$('.photo').alt=media(v).alt;$('#caption').textContent=media(v).caption||'Select the image to enlarge';return
  case 'revise':go('custom');return designer(cart[+v],v)
  case 'unmatch':delete db.finishedPairs[v];return change()
  case 'orbit':{
@@ -329,7 +360,7 @@ document.onclick=e=>{
  let a=e.target.closest('a'),b=e.target.closest('button[data-act]')
  if(a&&!e.ctrlKey&&!e.metaKey){e.preventDefault();return go(a.getAttribute('href').replace(/^#?\//,''))}
  if(b)action(b.dataset.act,b.dataset.v,b).catch(err=>note(err.message))
- if(e.target.matches('.photo'))modal('<br>'+e.target.outerHTML)
+ if(e.target.matches('.photo'))modal('<br><img class="photo" src="'+h(e.target.src)+'" alt="'+h(e.target.alt)+'">')
 }
 async function checkout(data){
  const r=await api('/functions/v1/store',data)
@@ -391,6 +422,6 @@ document.onsubmit=async e=>{
  finally{if(submitter)submitter.disabled=false}
 }
 render()
-if(!demo) (async()=>{const [row]=await api('/rest/v1/catalog?id=eq.1');if(row)db=row.data;await loadOrders();render()})().catch(err=>note(err.message))
+if(!demo) (async()=>{const [row]=await api('/rest/v1/catalog?id=eq.1');if(row&&(row.data.revision==null||row.data.revision!==db.revision)){db=row.data;render()}if(token){await loadOrders();render()}})().catch(err=>note(err.message))
 
 document.addEventListener?.('keydown',e=>{if(e.key==='Escape')$('#spin')?.classList?.remove('expanded')})

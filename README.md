@@ -1,6 +1,6 @@
 # Vittorio Handcrafted Boots
 
-Import joshuawyrick/vittorioboots in Bolt. Use Node 20+ and npm run dev (port 5173). No frontend dependencies. For hosting use npm run build and serve dist with directory index support. Set a fallback to /index.html for newly added routes. Run npm test before building. Tests rebuild dist in isolated demo configuration.
+Import joshuawyrick/vittorioboots in Bolt. Use Node 20+ and npm run dev (port 5173). No frontend dependencies. For hosting use npm run build and serve dist with directory index support. Rebuild for newly added routes and serve 404.html for missing paths. Run npm test before building. Tests rebuild dist in isolated demo configuration.
 
 ## Preview
 
@@ -47,3 +47,13 @@ Open /custom to orbit the 3D estimate. Drag in both directions, pinch to zoom, o
 The procedural mesh is built in model.js. Material references include photo crops of the lion mane stitching, scrollwork and sole stamp. Hides are example textures. Hidden surfaces, construction and shape are modeled estimates, not scans. Width, size and free-text requests are order instructions only. Confirm the leather, last and shaft with the workshop before selling. For closer modeling, photograph the same boot from the front, rear, both sides, overhead and underneath alongside a scale, plus an evenly lit orbit with consistent focal length and exposure.
 
 media-archive contains 62 unique WebP copies for 64 input files. Two duplicates share their copies. The archive is tracked in Git and excluded from dist. photos.json supplies workshop references only. Listings 01, 02, 04, 07, 10 and 12 use matching archive photos. The other eight use the 350 × 438 photo areas from the owner’s cards. Replace with matching high-resolution originals in Media when available.
+
+## Product discovery and launch checks
+
+The shopping pages are /mens-cowboy-boots and /womens-cowboy-boots. Nos. 03 and 13 are the labeled women's designs. The remaining twelve are grouped under Men for browsing pending owner verification. Check each product's Shopping page in Admin before launch. Both and Neither are supported. The original catalog names remain in Materials and construction. Existing URLs, saved IDs, images and prices stay stable. The one-time copy update preserves manual descriptions and stock.
+
+The build writes HTML for shoppers and crawlers, including product facts, department listings, linked fit guides, social cards, breadcrumbs and a sitemap. Single-product material collections remain navigable with noindex. Keep preview noindex until the live domain and catalog are ready. The public robots file allows search crawlers, including OAI-SearchBot. Check that CDN or bot protection does not block legitimate crawlers. For verified direct sales only, an Offer includes price and stock. Quote-only listings deliberately have no declared online availability. Do not add invented reviews, policies or identifiers.
+
+Use static directory indexes with the generated 404 page. Rebuild after catalog edits. Confirm live redirects from the previous site's URLs and use the canonical HTTPS hostname. Submit /sitemap.xml in Google Search Console and Bing Webmaster Tools. Check Rich Results Test, URL Inspection, mobile and desktop PageSpeed Insights on home, shop, both departments, a product and /custom. Measure LCP, INP and CLS with field data after launch. Verify compression, cache headers and image selection on the host. The bundled offline HTML is a review copy only.
+
+responsive.json lists static WebP sizes, with 400 and 720 pixel variants for the six large catalog photos. Use a new source URL for replacement images. The live admin upload flow falls back to the original upload when no variants are provided. The hosting platform must support _headers for custom caching rules to take effect. The production test uses local fixture data only.

@@ -1,0 +1,14 @@
+{
+ "guides/cowboy-boot-toe-shapes":{
+  "name":"Cowboy Boot Toe Shapes",
+  "description":"Compare seven cowboy boot toe shapes, from round to wide square. Look at the front edge and how sharply the leather narrows toward the tip.",
+  "image":"vittorio-cowboy-boot-toe-styles.webp",
+  "sections":[["Round and roper","Both have a curved end. In the Vittorio guide the round toe forms a longer arc, while the roper has a shorter, rounded tip."],["Square, French and wide square","The square toe has a flat front. The French or medium square tapers more at the sides. The wide square keeps a broader front edge."],["Cutter and snip","Both narrow toward the tip. The cutter ends in a small flat edge. The snip has the narrower tip in this guide."],["How do I choose?","Compare the shape with a pair you already wear. Choose the width separately and ask the workshop about fit before ordering."]]
+ },
+ "guides/cowboy-boot-heel-types":{
+  "name":"Cowboy Boot Heel Types",
+  "description":"Compare six western boot heels by height and shape. Vittorio’s standard cowboy heel is about 1¼ inches tall, between the stockman and riding heels.",
+  "image":"vittorio-cowboy-boot-heel-options.webp",
+  "sections":[["Roper and walking","The roper is the lowest option at about 1 inch (25 mm). The walking heel has a broad base and measures about 1⅛ inches (28 mm)."],["Stockman and cowboy","The stockman measures about 1⅛ inches (29 mm). The standard cowboy heel is slightly taller at about 1¼ inches (32 mm)."],["Riding and tall cowboy","The riding heel has an angled profile at about 1⅜ inches (35 mm). The tall cowboy heel reaches about 1½ inches (38 mm)."],["How do I compare heights?","Use these approximate measurements as a starting point. Ask the workshop to confirm the final height for your size and design."]]
+ }
+}

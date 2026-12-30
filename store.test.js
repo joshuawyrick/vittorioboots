@@ -218,3 +218,78 @@ test('legacy catalog, bookmarks and cart cannot restore inferred listings',()=>{
  run('db.products[0].active=false;init()')
  assert.equal(run('active().length'),13)
 })
+
+import {products as seedProducts,refreshCopy} from './supabase/functions/_shared/catalog.js'
+import {gzipSync} from 'node:zlib'
+import os from 'node:os'
+import path from 'node:path'
+test('plain product copy, departments, fit guide routes and query matching',()=>{
+ run('db=structuredClone(config.catalog);db.products.forEach(p=>p.active=true)')
+ for(const [page,count] of [['mens-cowboy-boots',12],['womens-cowboy-boots',2]]){
+  run("go('"+page+"')")
+  assert.equal(nodes['#view'].innerHTML.split('class="card"').length-1,count)
+  assert.equal(read(page+'/index.html').split('<li>').length-1,count)
+  assert.ok(read('sitemap.xml').includes('/'+page+'</loc>'))
+ }
+ for(const p of seedProducts){
+  assert.doesNotMatch(p.name+' '+p.description,/\b(vamp|shaft)\b/i)
+  assert.ok(p.name.includes('Cowboy Boots'))
+  const page=read('products/'+p.slug+'/index.html')
+  assert.ok(page.includes(p.description))
+  assert.ok(page.includes('Materials and construction'))
+  assert.equal((page.match(/<h1>/g)||[]).length,1)
+ }
+ for(const q of ['alligator boots','custom alligator boots','alligator cowboy boots','mens alligator cowboy boots']){
+  assert.deepEqual(seedProducts.filter(p=>c.matchesQuery(p,q)).map(p=>p.number),[8])
+ }
+ for(const key of Object.keys(config.guides)){
+  run("go('"+key+"')")
+  assert.ok(nodes['#view'].innerHTML.includes(config.guides[key].name))
+  assert.ok(read(key+'/index.html').includes(config.guides[key].name))
+ }
+})
+test('replace untouched legacy wording while retaining manual changes',()=>{
+ const p=seedProducts[7]
+ const old={...p,name:p.details,description:'Vittorio No. 08 · '+p.details+'. Contact the workshop to confirm sizing and availability.',stock:9}
+ const db={products:[old,{...seedProducts[0],name:'Owner edit',description:'Owner copy'}]}
+ refreshCopy(db,seedProducts)
+ assert.equal(old.name,p.name)
+ assert.equal(old.description,p.description)
+ assert.equal(old.stock,9)
+ assert.equal(db.products[1].description,'Owner copy')
+})
+test('production SEO, canonical URLs, structured data and transfer budgets with simulated catalog',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vittorio-'))
+ try{
+ for(const name of ['public','supabase','seo.js','guides.json','build.js','model.js','boot.js','responsive.json','photos.json','package.json'])fs.cpSync(name,path.join(dir,name),{recursive:true})
+ const origin='https://vittorio.example'
+ const mock="global.fetch=async()=>({ok:true,json:async()=>[{data:{}}]});await import('./build.js')"
+ execFileSync(process.execPath,['--input-type=module','-e',mock],{cwd:dir,env:{PUBLIC_LAUNCH:'yes',SUPABASE_URL:'https://db.example',SUPABASE_ANON_KEY:'demo',SITE_URL:origin}})
+ const output=f=>fs.readFileSync(path.join(dir,'dist',f),'utf8')
+ const urls=[...output('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])
+ assert.equal(new Set(urls).size,24)
+ assert.match(output('robots.txt'),/Allow: \/\nSitemap:/)
+ const titles=new Set(),descriptions=new Set()
+ for(const url of urls){
+  const page=output(decodeURIComponent(url.slice(origin.length))+'/index.html')
+  assert.ok(page.includes('rel="canonical" href="'+url+'"'))
+  assert.ok(!page.includes('noindex'))
+  assert.match(page,/property="og:image" content="https:/)
+  const graph=JSON.parse(page.match(/application\/ld\+json">(.+?)<\/script>/)[1])['@graph']
+  assert.equal(graph.at(-1).url,url)
+  titles.add(page.match(/<title>(.*?)<\/title>/)[1])
+  descriptions.add(graph.at(-1).description)
+  if(url.includes('/products/')){
+   assert.equal(graph.at(-1)['@type'],'Product')
+   assert.equal(graph.at(-1).offers,undefined)
+   assert.match(page,/fetchpriority="high"/)
+  }
+  assert.ok(gzipSync(page).length<24000)
+ }
+ assert.equal(titles.size,urls.length)
+ assert.equal(descriptions.size,urls.length)
+ for(const route of ['cart','admin','track','saved','collections/alligator'])assert.match(output(route+'/index.html'),/noindex/)
+ assert.ok(gzipSync(output('app.js')).length<30000)
+ for(const x of Object.values(config.sizes))for(const file of Object.values(x.versions))assert.ok(fs.existsSync(path.join(dir,'dist',file)))
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+})

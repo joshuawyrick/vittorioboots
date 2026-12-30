@@ -115,3 +115,9 @@ article>.chartTile{width:86px;margin-bottom:10px}
 .productGrid h3{font:400 clamp(19px,1.6vw,22px)/1.28 Georgia,serif;margin:5px 0 0;overflow-wrap:anywhere;text-wrap:pretty}
 @media(max-width:950px){.grid.productGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.grid.productGrid{grid-template-columns:1fr;max-width:410px}}
+.crumbs{justify-content:flex-start;margin:0;gap:12px;flex-wrap:wrap;color:#ad946f}
+.intro{max-width:65ch;margin:0 0 24px}
+.guidePhoto{width:100%;height:auto}
+.productFrame img.fill{z-index:0}
+.productFrame img.front{z-index:1}
+@media(min-width:901px) and (max-width:1120px){header nav{gap:10px}header nav a{font-size:10px;letter-spacing:1px}}

@@ -1,4 +1,4 @@
-import {products} from '../_shared/catalog.js'
+import {products,refreshCopy} from '../_shared/catalog.js'
 import {customItem} from '../_shared/design.js'
 import Stripe from 'npm:stripe@17.7.0'
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1'
@@ -36,6 +36,7 @@ Deno.serve(async req=>{
  }
  if(!Array.isArray(o.items)||!o.items.length||o.items.length>12)return reject()
  const {data}=await db.from('catalog').select('data').eq('id',1).single()
+ if(data?.data?.catalogEdition===2)refreshCopy(data.data,products)
  let direct=env('DIRECT_US')==='yes'&&customer.country==='US'&&!!env('STRIPE_SECRET_KEY'),cents=0
  const items=[]
  for(const x of o.items){
