@@ -6,7 +6,7 @@ Import joshuawyrick/vittorioboots in Bolt. Use Node 20+ and npm run dev (port 51
 
 With no environment variables, everything is a local simulation. Use Workshop login in the footer, then Media. No login or money transfer in this mode. Use invented customer data only. Browser storage is limited. To create an offline demo run node build.js then node preview.js. Download dist/preview.html and open in a browser.
 
-The 12 designs and five leather groups come from a reference catalog. Images are generated concepts. Review actual availability, photography rights, fit, terms, pricing, delivery and material restrictions with the workshop. The photo changes by reference design only. Toe, shaft and heel choices are specifications.
+The 14 numbered listings and USD prices come from the five owner-supplied collection screenshots. The shared catalog in supabase/functions/_shared/catalog.js replaces the provisional seed. Back up any pre-edition-2 catalog before saving from Admin. The next save persists the replacement products and groups. Rebuild after publishing edits. Inventory is unconfirmed and checkout defaults to workshop review.
 
 ## Connect a separate staging project
 
@@ -46,4 +46,4 @@ Open /custom to orbit the 3D estimate. Drag in both directions, pinch to zoom, o
 
 The procedural mesh is built in model.js. Material references include photo crops of the lion mane stitching, scrollwork and sole stamp. Hides are example textures. Hidden surfaces, construction and shape are modeled estimates, not scans. Width, size and free-text requests are order instructions only. Confirm the leather, last and shaft with the workshop before selling. For closer modeling, photograph the same boot from the front, rear, both sides, overhead and underneath alongside a scale, plus an evenly lit orbit with consistent focal length and exposure.
 
-media-archive contains 62 unique WebP copies for 64 input files. Two duplicates share their copies. The archive is tracked in Git and excluded from dist. photos.json supplies 33 web images, including 10 provisional product matches. Review them before release. Python & Crocodile and Brown Moreletii remain illustrations. Existing catalogs retain manually assigned covers. Save a catalog edit to persist the new photo references to connected storage after review.
+media-archive contains 62 unique WebP copies for 64 input files. Two duplicates share their copies. The archive is tracked in Git and excluded from dist. photos.json supplies workshop references only. Listings 01, 02, 04, 07, 10 and 12 use matching archive photos. The other eight use the 350 × 438 photo areas from the owner’s cards. Replace with matching high-resolution originals in Media when available.

@@ -2,11 +2,11 @@ import {design} from "./supabase/functions/_shared/design.js"
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-const products=['Black Crocodile','Cognac Roughout','Espresso Buffalo','Python & Crocodile','Black Ostrich · Lion Mane','Tail Cut Crocodile & Alligator','Black Buffalo','Black Crocodile with Brown Shaft','Brown Moreletii Crocodile','Natural Snakeskin','Chocolate Roughout','Cognac Ostrich']
-const groups=['Buffalo','Roughout','Crocodile','Ostrich','Snakeskin']
-const catalog={headline:'Handcrafted cowboy boots',groups,products:products.map((name,i)=>({name,slug:name.toLowerCase().replace(/[^a-z]+/g,'-'),group:groups[[2,1,0,4,3,2,0,2,2,4,1,3][i]],image:i+'.webp',description:['Glossy black scales and tonal stitching.','A warm tan with a soft, brushed finish.','Rich brown grain beneath a black scroll shaft.','Contrasting pale markings and a dark shaft.','A gold stitched shaft above a black quill pattern.','Bold raised scales in deep chestnut.','A clean black silhouette with subtle grain.','Warm brown stitching above a black scaled foot.','A rich brown foot with a contrasting black shaft.','Natural markings from collar to toe.','Dark brown suede with tonal stitching.','Warm cognac leather with a distinctive quill pattern.'][i],price:0,stock:0,active:true,direct:false}))}
+import {products} from './supabase/functions/_shared/catalog.js'
+const groups=[...new Set(products.map(p=>p.group))]
+const catalog={headline:'Handcrafted cowboy boots',groups,products}
 const photos=JSON.parse(fs.readFileSync('photos.json','utf8'))
-const originals=catalog.products.map(p=>({id:p.image,src:p.image,name:p.slug+'-illustration.webp',alt:p.name+' cowboy boot illustration',tags:'Concept '+p.group}))
+const originals=Array.from({length:12},(_,i)=>({id:i+'.webp',src:i+'.webp',name:'design-study-'+i+'.webp',alt:'Custom boot illustration '+(i+1),tags:'Concept'}))
 originals.push({id:'bench.webp',src:'bench.webp',name:'vittorio-workshop.webp',alt:'Brown buffalo boot on the workshop bench'})
 const {SUPABASE_URL:url='',SUPABASE_ANON_KEY:key='',SITE_URL:site='',PUBLIC_LAUNCH}=process.env
 if(!!url!==!!key||PUBLIC_LAUNCH==='yes'&&(!url||!site))throw Error('Incomplete storefront configuration')
@@ -17,16 +17,18 @@ if(url){
  if(row)Object.assign(catalog,row.data)
  else if(PUBLIC_LAUNCH==='yes')throw Error('Publish catalog from admin first')
 }
-const upgrade=catalog.photoEdition!==1
-catalog.media??=originals
-if(upgrade){
- for(const m of photos.assets)if(!catalog.media.some(a=>a.id===m.id))catalog.media.push(m)
- for(const [index,ids] of Object.entries(photos.gallery)){
-  const p=catalog.products.find(p=>p.image===index+'.webp')
-  if(p){p.image=ids[0];p.gallery=[...new Set([...ids.slice(1),...p.gallery||[]])]}
+if(catalog.catalogEdition!==2){
+ catalog.products=products
+ catalog.groups=groups
+ catalog.media??=[]
+ for(const m of [...originals,...photos.assets])if(!catalog.media.some(a=>a.id===m.id))catalog.media.push(m)
+ for(const {image,name,group} of products){
+  const asset=catalog.media.find(a=>a.id===image)??{id:image,src:image,name:image}
+  if(!catalog.media.includes(asset))catalog.media.push(asset)
+  Object.assign(asset,{alt:'Vittorio cowboy boots — '+name,tags:'Vittorio · '+group,bytes:fs.statSync('public/'+image).size})
  }
  catalog.designPhotos={...photos.refs,...catalog.designPhotos}
- catalog.photoEdition=1
+ catalog.catalogEdition=2
 }
 const live=PUBLIC_LAUNCH==='yes',dist='dist/'
 fs.rmSync(dist,{recursive:true,force:true});fs.cpSync('public',dist,{recursive:true})

@@ -1,3 +1,4 @@
+import {products} from '../_shared/catalog.js'
 import {customItem} from '../_shared/design.js'
 import Stripe from 'npm:stripe@17.7.0'
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1'
@@ -39,7 +40,7 @@ Deno.serve(async req=>{
  const items=[]
  for(const x of o.items){
  if(x.slug==="custom-pair"){direct=false;items.push(customItem(x));continue}
- const p=data?.data.products.find((a:{slug:string})=>a.slug===x.slug)
+ const p=(data?.data?.catalogEdition===2?data.data.products:data?products:[]).find((a:{slug:string})=>a.slug===x.slug)
  if(!p?.active||!['size','width','toe','heel','shaft'].every(k=>typeof x[k]==='string'&&x[k].length>0&&x[k].length<80))return reject('Design unavailable')
  if(!p.direct||p.price<=0||p.stock<o.items.filter((a:{slug:string})=>a.slug===x.slug).length||x.notes||[x.toe,x.heel,x.shaft].some(a=>a!=='As shown')||!['Buffalo','Roughout'].includes(p.group))direct=false
  cents+=Math.round(p.price*100)

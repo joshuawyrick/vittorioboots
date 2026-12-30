@@ -14,7 +14,7 @@ const run=s=>vm.runInContext(s,c)
 run(read('app.js'))
 const submit=(id,data,key)=>c.document.onsubmit({preventDefault(){},target:{id,data,dataset:{id:key}}})
 test('catalog and initial HTML',()=>{
- assert.equal(config.catalog.products.length,12)
+ assert.equal(config.catalog.products.length,14)
  for(const p of config.catalog.products){
  const html=read('products/'+p.slug+'/index.html')
  assert.ok(html.includes('alt="'+config.catalog.media.find(m=>m.id===p.image).alt.replaceAll('&','&amp;')))
@@ -25,7 +25,7 @@ test('catalog and initial HTML',()=>{
 })
 test('custom pair through request, payment record and tracking',async()=>{
  run("go('custom')")
- await submit('pair',{slug:'black-buffalo',size:'11',width:'D',toe:'Round',heel:'Roper',shaft:'Classic calf'})
+ await submit('pair',{slug:'buffalo-vamp-with-calf-shaft',size:'11',width:'D',toe:'Round',heel:'Roper',shaft:'Classic calf'})
  assert.match(nodes['#view'].innerHTML,/Roper/)
  await submit('order',{email:'demo@example.com',name:'Test'})
  const id=run('orders[0].id')
@@ -40,13 +40,13 @@ test('media metadata, references, search and safe output',async()=>{
  const cover=config.catalog.products[0].image;assert.equal(run('usage('+JSON.stringify(cover)+').length'),2)
  await submit('asset',{name:'Black Croc Side.webp',alt:'Side <view>',tags:'Black',caption:'Close up'},cover)
  assert.equal(run('media('+JSON.stringify(cover)+').name'),'black-croc-side.webp')
- run("go('products/black-crocodile')")
+ run("go('products/buffalo-vamp-with-piping-design-shaft')")
  assert.match(nodes['#view'].innerHTML,/Side &lt;view&gt;/)
  run("go('admin');$('#find').value='black-croc-side';$('#find').oninput()")
  assert.match(nodes['#files'].innerHTML,/black-croc-side/)
 })
 test('render every dashboard panel and editor',()=>{
- run("for(const t of tabs){tab=t;admin()} edit('black-buffalo');asset('1.webp');manage(orders[0].id)")
+ run("for(const t of tabs){tab=t;admin()} edit('buffalo-vamp-with-calf-shaft');asset('1.webp');manage(orders[0].id)")
 })
 import {design,customItem} from './supabase/functions/_shared/design.js'
 const pair={slug:'custom-pair',leather:'Roughout',color:'Cognac',toe:'Cutter',heel:'Riding',shaft:'Extended vamp',size:'11.5',width:'EE',contact:'Test Customer',phone:'555-0100',notes:'Gold thread'}
@@ -163,7 +163,7 @@ test('3D geometry changes with each shape and fits 16 bit index buffers',()=>{
 test('workshop files are attributed and the archive stays out of web builds',()=>{
  const data=JSON.parse(fs.readFileSync('photos.json'))
  assert.equal(data.assets.length,33)
- assert.equal(Object.keys(data.gallery).length,10)
+ assert.equal(data.gallery,undefined)
  assert.ok(!fs.existsSync('dist/media-archive'))
  for(const a of data.assets){assert.ok(read(a.src));assert.ok(a.alt.length>12);assert.ok(/^[a-z0-9-]+\.webp$/.test(a.src))}
 })
@@ -185,4 +185,36 @@ test('supplied guide images and all 13 selectable regions on both forms',async()
   }
  }
  assert.match(c.guide('heel','Heel'),/Cowboy \(standard\)/)
+})
+
+test('owner collection order, price lines, photo frames and published URLs',()=>{
+ const ps=config.catalog.products
+ assert.deepEqual(ps.map(p=>p.price),[800,1500,1250,1250,1500,1000,900,3500,900,900,800,900,1500,1500])
+ assert.deepEqual(ps.map(p=>p.number),Array.from({length:14},(_,i)=>i+1))
+ assert.equal(new Set(ps.map(p=>p.image)).size,14)
+ assert.deepEqual(fs.readdirSync('dist/products').sort(),ps.map(p=>p.slug).sort())
+ assert.equal(read('sitemap.xml').match(/<loc>[^<]*\/products\//g).length,14)
+ run("go('shop')")
+ const html=nodes['#view'].innerHTML
+ for(const name of ['productFrame','fill','front','priceLine'])assert.equal(html.split('class="'+name+'"').length-1,14)
+ for(const p of ps){
+  assert.ok(html.includes('/products/'+p.slug+'"'))
+  assert.ok(html.includes('No. '+String(p.number).padStart(2,'0')))
+  assert.ok(html.includes('$'+p.price.toLocaleString('en-US')+'</span>'))
+ }
+ assert.match(read('style.css'),/grid-auto-rows:1fr/)
+ assert.match(read('style.css'),/\.productFrame\{[^}]*aspect-ratio:4\/5/)
+ assert.match(read('style.css'),/\.productFrame img\{[^}]*object-fit:contain/)
+})
+test('legacy catalog, bookmarks and cart cannot restore inferred listings',()=>{
+ run("db={photoEdition:1,products:[{slug:'black-buffalo',active:true}],groups:['Old']};saved=['black-buffalo'];cart=[{slug:'black-buffalo'},{slug:'custom-pair'}];init()")
+ assert.equal(run("active().length"),14)
+ assert.equal(run("product('black-buffalo')"),undefined)
+ assert.equal(run('cart.length'),1)
+ assert.equal(run('cart[0].slug'),'custom-pair')
+ assert.equal(run('saved.length'),0)
+ run("go('products/black-buffalo')")
+ assert.match(nodes['#view'].innerHTML,/Design unavailable/)
+ run('db.products[0].active=false;init()')
+ assert.equal(run('active().length'),13)
 })

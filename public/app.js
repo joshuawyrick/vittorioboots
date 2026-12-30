@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s), main=$('main'), demo=!config.url
 const read=(k,d)=>JSON.parse(localStorage.getItem('v:'+k)||'null')??d, save=(k,v)=>localStorage.setItem('v:'+k,JSON.stringify(v))
 const h=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
-const money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'})
+const money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Number.isInteger(Number(v))?0:2})
 let db=demo?read('catalog',config.catalog):config.catalog, cart=read('cart',[]), saved=read('saved',[]),orders=demo?read('orders',[]):[],token=sessionStorage.getItem('auth'),tab='Overview',timer
 const active=()=>db.products.filter(x=>x.active),product=id=>db.products.find(p=>p.slug===id)
 const media=id=>db.media?.find(m=>m.id===id)
@@ -23,37 +23,42 @@ async function persist(){
  if(demo)save('catalog',db)
  else {const [row]=await api('/rest/v1/catalog',{id:1,data:db});db.revision=row.data.revision??0}
 }
-function upgradePhotos(){
- if(db.photoEdition===1)return
- const seed=config.catalog
- db.media??=[]
- for(const item of seed.media)if(!db.media.some(m=>m.id===item.id))db.media.push(item)
- for(const item of seed.products){
-  const p=product(item.slug)
-  if(p&&/^\d+\.webp$/.test(p.image)&&item.image.startsWith('vittorio-')){
-   p.image=item.image;p.gallery=[...new Set([...item.gallery||[],...p.gallery||[]])]
-  }
- }
- db.designPhotos={...seed.designPhotos,...db.designPhotos}
- db.photoEdition=1
-}
 function init(){
- upgradePhotos()
- db.media??=db.products.map(p=>({id:p.image,src:p.image,name:p.slug+'.webp',alt:p.name+' cowboy boot',tags:p.group})).concat({id:'bench.webp',src:'bench.webp',name:'vittorio-workshop.webp',alt:'Brown buffalo boot on the workshop bench'})
+ if(db.catalogEdition!==2){
+  const seed=config.catalog
+  db.products=structuredClone(seed.products)
+  db.groups=[...seed.groups]
+  db.media??=[]
+  const covers=new Set(db.products.map(p=>p.image))
+  db.media=db.media.filter(m=>!covers.has(m.id))
+  for(const item of seed.media)if(!db.media.some(m=>m.id===item.id))db.media.push(item)
+  db.designPhotos={...seed.designPhotos,...db.designPhotos}
+  db.catalogEdition=2
+ }
+ cart=cart.filter(x=>x.slug==='custom-pair'||product(x.slug)?.active)
+ saved=saved.filter(id=>product(id)?.active)
  db.hero??='bench.webp'
 }
 const route=()=>decodeURIComponent((window.assets?location.hash.slice(1):location.pathname).replace(/^\/|\/$/g,''))
 function go(path){history.pushState(null,'',(window.assets?'#':'')+'/'+path);render();scrollTo(0,0)}
 window.onpopstate=render
-function cards(ps){return '<div class="grid">'+ps.map(p=>`<div class="card"><a href="${window.assets?'#':''}/products/${p.slug}">${img(p.image,p.name)}<h3>${h(p.name)}</h3><small>${p.price?money(p.price):'Request a quote'}</small></a>${btn('save',saved.includes(p.slug)?'♥':'♡',p.slug,'heart')}</div>`).join('')+'</div>'+(ps.length?'':'<p>No pairs here yet.</p>')}
+function cards(ps){
+ return '<div class="grid productGrid">'+ps.map(p=>`<div class="card">
+  <a href="${window.assets?'#':''}/products/${p.slug}">
+   <div class="productFrame"><img class="fill" src="${h(source(p.image))}" alt="" aria-hidden="true" loading="lazy">${img(p.image,p.name,'front')}</div>
+   <div class="cardInfo"><div class="priceLine"><small>${p.number?'No. '+String(p.number).padStart(2,'0'):h(p.group)}</small><span>${p.price?money(p.price):'Request a quote'}</span></div>
+   <h3>${h(p.name)}</h3></div>
+  </a>${btn('save',saved.includes(p.slug)?'♥':'♡',p.slug,'heart')}
+ </div>`).join('')+'</div>'+(ps.length?'':'<p>No pairs here yet.</p>')
+}
 function groups(){return '<div class="wrap">'+db.groups.map(g=>link('collections/'+encodeURIComponent(g.toLowerCase()),g,'btn')).join('')+'</div>'}
 function render(){
  init();$('dialog')?.remove()
  const [page,id]=['#boots','#custom'].includes(location.hash)?['custom']:route().split('/')
- main.innerHTML=(!config.live?'<div class="preview">'+(demo?'Preview · Sample photography and local test orders only':'Store review · Unpublished catalog')+'</div>':'')+`<header><a href="${window.assets?'#':''}/">${img('Monogram.svg','Vittorio home')}</a><nav>${btn('menu','☰ Menu')}${link('shop','Shop','desktop')}${link('custom','Custom shop','desktop')}</nav><nav>${link('track','Track','desktop')}${link('saved','♡ '+saved.length,'desktop')}${link('cart','Cart '+cart.length,'btn')}</nav></header><div id="view"></div><footer>${img('Vittorio.svg','Vittorio Handcrafted Boots')}${link('shop','Shop')}${link('custom','Custom shop')}${link('track','Track order')}${link('admin','Workshop login')}</footer>`
+ main.innerHTML=(!config.live?'<div class="preview">'+(demo?'Preview · Local test orders only':'Store review · Unpublished catalog')+'</div>':'')+`<header><a href="${window.assets?'#':''}/">${img('Monogram.svg','Vittorio home')}</a><nav>${btn('menu','☰ Menu')}${link('shop','Shop','desktop')}${link('custom','Custom shop','desktop')}</nav><nav>${link('track','Track','desktop')}${link('saved','♡ '+saved.length,'desktop')}${link('cart','Cart '+cart.length,'btn')}</nav></header><div id="view"></div><footer>${img('Vittorio.svg','Vittorio Handcrafted Boots')}${link('shop','Shop')}${link('custom','Custom shop')}${link('track','Track order')}${link('admin','Workshop login')}</footer>`
  const view=$('#view')
  if(!page){
- view.innerHTML=`<div class="hero"><div>${img('Vittorio.svg','Vittorio Handcrafted Boots')}<h1>${h(db.headline)}</h1>${link('shop','Shop collection','btn gold')}${link('custom','Design your pair','btn')}</div></div><section><small>Vittorio / The collection</small><div class="row"><h2>Selected pairs</h2>${link('shop','View all →','btn')}</div>${cards(active().slice(0,4))}<h2>Shop by leather</h2>${groups()}</section>`
+ view.innerHTML=`<div class="hero"><div>${img('Vittorio.svg','Vittorio Handcrafted Boots')}<h1>${h(db.headline)}</h1>${link('shop','Shop collection','btn gold')}${link('custom','Design your pair','btn')}</div></div><section><small>Vittorio / The collection</small><div class="row"><h2>Selected pairs</h2>${link('shop','View all →','btn')}</div>${cards(active().slice(0,3))}<h2>Shop by leather</h2>${groups()}</section>`
  $('.hero').style.backgroundImage='linear-gradient('+(innerWidth<681?'0deg,#0c0805 5%,transparent 75%':'90deg,#090604aa,transparent 72%')+'),url("'+source(db.hero)+'")'
  }else if(['shop','collections','saved'].includes(page)){
  const g=db.groups.find(x=>x.toLowerCase()===id)
@@ -205,7 +210,7 @@ function requestLink(x){
 }
 
 function bag(){
- $('#view').innerHTML='<section class="narrow"><h1>Your cart</h1>'+cart.map((x,i)=>`<article class="row"><div style="width:92px">${itemVisual(x)}</div><div style="flex:1"><h3>${h(itemName(x))}</h3>${specs(x)}</div>${custom(x)?btn('revise','Edit pair',i):''}${btn('remove','Remove',i)}</article>`).join('')+(cart.length?`<form id="order"><h2>Delivery details</h2><div class="fields">${field('name','Full name',cart.find(x=>x.contact)?.contact)}${field('email','Email','','email')}${field('address','Street and unit')}${field('city','City')}${field('state','State / region')}${field('zip','Postal code')}${field('country','Country','US')}</div><p>Custom or restricted pairs require a quote. The workshop confirms availability, tax and shipping before payment.</p>${submit(demo?'Create test order':'Continue to checkout or quote')}</form>`:'<p>Your cart is empty.</p>'+link('shop','Explore boots','btn'))+'</section>'
+ $('#view').innerHTML='<section class="narrow"><h1>Your cart</h1>'+cart.map((x,i)=>`<article class="row"><div style="width:92px">${itemVisual(x)}</div><div style="flex:1"><h3>${h(itemName(x))}</h3>${specs(x)}<p>${product(x.slug)?.price?money(product(x.slug).price):'By request'}</p></div>${custom(x)?btn('revise','Edit pair',i):''}${btn('remove','Remove',i)}</article>`).join('')+(cart.length?`<form id="order">${cart.every(x=>product(x.slug)?.price)?`<h3>Subtotal · ${money(cart.reduce((n,x)=>n+product(x.slug).price,0))}</h3>Before custom changes, tax and shipping.`:""}<h2>Delivery details</h2><div class="fields">${field('name','Full name',cart.find(x=>x.contact)?.contact)}${field('email','Email','','email')}${field('address','Street and unit')}${field('city','City')}${field('state','State / region')}${field('zip','Postal code')}${field('country','Country','US')}</div><p>Custom or restricted pairs require a quote. The workshop confirms availability, tax and shipping before payment.</p>${submit(demo?'Create test order':'Continue to checkout or quote')}</form>`:'<p>Your cart is empty.</p>'+link('shop','Explore boots','btn'))+'</section>'
 }
 function orderStatus(o){return '<article><small>'+h(o.status)+'</small><h3>'+h(o.id)+'</h3>'+o.items.map(x=>(custom(x)?itemVisual(x):'')+'<p>'+h(x.name)+' · '+specs(x)+'</p>').join('')+(o.total?'Total '+money(o.total):'Awaiting quote')+'<p>'+h(o.tracking)+'</p>'+(!demo&&o.status==='Quoted'?btn('pay','Pay with Stripe',o.id):'')+'</article>'}
 const tabs=['Overview','Orders','Products','Collections','Media','Custom shop','Customers','Storefront']
@@ -217,7 +222,7 @@ function admin(){
  if(tab==='Overview')box.innerHTML='<div class="stats">'+[['Paid sales',money(sum(sales))],['Open requests',orders.filter(o=>o.status==='Requested').length],['Paid orders',sales.length],['Average order',money(sum(sales)/(sales.length||1))]].map(([k,v])=>'<div><small>'+k+'</small><h3>'+v+'</h3></div>').join('')+'</div><h2>Latest orders</h2>'+orderList(orders.slice(0,5))
  if(tab==='Orders'){box.innerHTML=btn('export','Export CSV')+'<input id="filter" placeholder="Find by order, name, email or stage"><div id="olist">'+orderList(orders)+'</div>';$('#filter').oninput=e=>$('#olist').innerHTML=orderList(orders.filter(o=>JSON.stringify(o).toLowerCase().includes(e.target.value.toLowerCase())))}
  if(tab==='Customers')box.innerHTML=[...new Set(orders.map(o=>o.email))].map(email=>{let os=orders.filter(o=>o.email===email);return '<article>'+h(os[0].name)+' · '+h(email)+' · '+os.length+' orders · '+money(sum(os.filter(paid)))+'</article>'}).join('')||'No customers yet.'
- if(tab==='Products')box.innerHTML=btn('edit','New product')+db.products.map(p=>'<article class="row">'+img(p.image,'','thumb')+'<div style="flex:1">'+h(p.name)+'<br><small>'+h(p.group)+' / '+(!p.active?'Archived':p.direct?money(p.price)+' · '+p.stock+' available':'Quote')+'</small></div>'+btn('edit','Edit',p.slug)+'</article>').join('')
+ if(tab==='Products')box.innerHTML=btn('edit','New product')+db.products.map(p=>'<article class="row">'+img(p.image,'','thumb')+'<div style="flex:1">'+h(p.name)+'<br><small>'+h(p.group)+' / '+(!p.active?'Archived':p.direct?money(p.price)+' · '+p.stock+' available':(p.price?money(p.price)+' · ':'')+'Quote')+'</small></div>'+btn('edit','Edit',p.slug)+'</article>').join('')
  if(tab==='Collections')box.innerHTML='<form id="group" class="wrap">'+field('group','New collection')+submit('Add')+'</form>'+db.groups.map(g=>'<article class="row">'+h(g)+' · '+db.products.filter(p=>p.group===g).length+' designs'+btn('rename','Rename',g)+btn('drop','Remove',g)+'</article>').join('')
  if(tab==='Storefront')box.innerHTML='<form id="home">'+field('headline','Homepage headline',db.headline)+pick('hero','Homepage photograph',db.hero)+'<br>'+submit('Save homepage')+'</form>'
  if(tab==='Custom shop')box.innerHTML=matchSettings()+studioSettings()
@@ -357,7 +362,7 @@ document.onsubmit=async e=>{
  if(!demo){const rows=await api('/rest/v1/orders?id=eq.'+id+'&status=eq.'+encodeURIComponent(o.status),d,'PATCH');if(!rows.length)throw Error('Order changed. Refresh and retry.')}
  if(d.status==='Paid'&&!o.counted){
  if(demo){for(const x of o.items){let p=product(x.slug);if(p)p.stock=Math.max(0,p.stock-1)}await persist()}
- else db=(await api('/rest/v1/catalog?id=eq.1'))[0].data
+ else {db=(await api('/rest/v1/catalog?id=eq.1'))[0].data;init()}
  o.counted=true
  }
  Object.assign(o,d);if(demo)save('orders',orders);$('dialog').remove();return admin()}

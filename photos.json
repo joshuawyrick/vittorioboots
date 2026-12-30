@@ -298,43 +298,6 @@
       "bytes": 113210
     }
   ],
-  "gallery": {
-    "0": [
-      "vittorio-black-crocodile-pattern-boot-with-black-scroll-shaft.webp",
-      "vittorio-black-scale-boots-with-scroll-piping-on-wood.webp"
-    ],
-    "1": [
-      "vittorio-cognac-roughout-square-toe-boot-in-workshop.webp"
-    ],
-    "2": [
-      "vittorio-espresso-leather-boots-with-copper-stitching.webp",
-      "vittorio-dark-espresso-grain-boots-on-wooden-counter.webp"
-    ],
-    "4": [
-      "vittorio-black-ostrich-boots-with-gold-lion-mane-embroidery.webp"
-    ],
-    "5": [
-      "vittorio-charcoal-tail-cut-boots-beside-a-lantern.webp",
-      "vittorio-charcoal-ridged-boots-on-a-wood-table.webp"
-    ],
-    "6": [
-      "vittorio-black-grain-boots-with-scroll-shafts-and-branded-sole.webp",
-      "vittorio-black-textured-leather-boots-with-tonal-scroll-shafts.webp"
-    ],
-    "7": [
-      "vittorio-black-crocodile-pattern-boot-with-brown-scroll-shaft.webp",
-      "vittorio-black-scale-boot-with-chestnut-shaft-and-branded-sole.webp"
-    ],
-    "9": [
-      "vittorio-natural-snakeskin-extended-vamp-with-chestnut-sides.webp"
-    ],
-    "10": [
-      "vittorio-chocolate-roughout-boot-with-lion-mane-stitching.webp"
-    ],
-    "11": [
-      "vittorio-cognac-ostrich-boots-with-tan-shafts.webp"
-    ]
-  },
   "refs": {
     "0.webp": "vittorio-black-crocodile-pattern-boot-with-black-scroll-shaft.webp",
     "1.webp": "vittorio-cognac-roughout-square-toe-boot-in-workshop.webp",
