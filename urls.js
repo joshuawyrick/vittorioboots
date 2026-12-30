@@ -1,7 +1,7 @@
 // Stable internal keys protect old orders, saved designs, media IDs and inventory.
 export function routeMap(products){
  const names=[
-  'two-tone-buffalo-cowboy-boots','two-tone-crocodile-cowboy-boots',
+  'custom-buffalo-cowboy-boots','custom-crocodile-cowboy-boots',
   'womens-crocodile-cowboy-boots','rattlesnake-cowboy-boots',
   'crocodile-belly-cowboy-boots','roughout-crocodile-cowboy-boots',
   'embroidered-ostrich-cowboy-boots','alligator-cowboy-boots',
@@ -16,9 +16,14 @@ export function routeMap(products){
   ...products.map(p=>['products/'+p.slug,'products/'+names[p.number-1]])
  ])
 }
+export const oldPaths={
+ 'products/two-tone-buffalo-cowboy-boots':'products/custom-buffalo-cowboy-boots',
+ 'products/two-tone-crocodile-cowboy-boots':'products/custom-crocodile-cowboy-boots'
+}
 export function publicPath(path,cfg){
- return Object.hasOwn(cfg.routes,path)?cfg.routes[path]:path
+ return Object.hasOwn(cfg.routes,path)?cfg.routes[path]:Object.hasOwn(cfg.oldPaths,path)?cfg.oldPaths[path]:path
 }
 export function routeKey(path,cfg){
+ if(Object.hasOwn(cfg.oldPaths,path))path=cfg.oldPaths[path]
  return Object.entries(cfg.routes).find(([,out])=>out===path)?.[0]??path
 }

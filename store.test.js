@@ -335,3 +335,30 @@ test('visible buying content, current comparison links and stable keys for all l
   assert.ok(!read('sitemap.xml').includes('/'+old+'</loc>'))
  }
 })
+
+test('custom leather pages, redirects and name migration keep the original inventory keys',()=>{
+ const catalog={copyEdition:1,products:structuredClone(seedProducts)}
+ for(const [i,hide] of ['buffalo','crocodile'].entries()){
+  const p=catalog.products[i]
+  const prior='products/two-tone-'+hide+'-cowboy-boots'
+  const path='products/custom-'+hide+'-cowboy-boots'
+  p.name=p.name.replace('Custom','Two-Tone')
+  p.stock=7
+  assert.equal(pageOf(p),path)
+  assert.ok(read('_redirects').includes('/'+prior+' /'+path+' 301!'))
+  assert.ok(read('_redirects').includes('/products/'+p.slug+' /'+path+' 301!'))
+  assert.doesNotMatch(read(path+'/index.html').split('</main>')[0],/two[ -]tone/i)
+  assert.ok(read('sitemap.xml').includes('/'+path+'</loc>'))
+  run("go('"+prior+"')")
+  assert.equal(run('route()'),'products/'+p.slug)
+  assert.equal(c.location.pathname,'/'+path)
+ }
+ catalog.products[1].description='Owner notes'
+ refreshCopy(catalog,seedProducts)
+ assert.equal(catalog.products[1].description,'Owner notes')
+ for(const p of catalog.products.slice(0,2)){
+  assert.match(p.name,/^Custom /)
+  assert.equal(p.stock,7)
+ }
+ assert.doesNotMatch(read('sitemap.xml'),/two-tone/)
+})

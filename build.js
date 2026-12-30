@@ -1,4 +1,4 @@
-import {publicPath,routeKey,routeMap} from './urls.js'
+import {publicPath,routeKey,routeMap,oldPaths} from './urls.js'
 import {readingFor,buyingSection,heelPoster} from './editorial.js'
 import {design} from "./supabase/functions/_shared/design.js"
 import {pageInfo,metadata,photoAttrs} from './seo.js'
@@ -47,7 +47,7 @@ const list=catalog.products.filter(p=>p.active)
 const guides=JSON.parse(fs.readFileSync('guides.json','utf8'))
 const sizes=JSON.parse(fs.readFileSync('responsive.json','utf8'))
 const reading=JSON.parse(fs.readFileSync('reading.json','utf8'))
-const cfg={routes:routeMap(products),reading,url,key,catalog,live,site,design,departments,guides,sizes,copyDefaults:products.map(({slug,details,name,description,department,number,image,alt})=>({slug,details,name,description,department,number,image,alt}))}
+const cfg={oldPaths,routes:routeMap(products),reading,url,key,catalog,live,site,design,departments,guides,sizes,copyDefaults:products.map(({slug,details,name,description,department,number,image,alt})=>({slug,details,name,description,department,number,image,alt}))}
 const paths=['','shop','custom',...Object.keys(guides),...Object.keys(departments).filter(k=>list.some(p=>[departments[k].filter,'Both'].includes(p.department))),...catalog.groups.filter(g=>list.some(p=>p.group===g)).map(g=>'collections/'+encodeURIComponent(g.toLowerCase())),...list.map(p=>'products/'+p.slug)]
 const target=path=>publicPath(path,cfg)
 if(new Set(paths.map(target)).size!==paths.length)throw Error('Two catalog entries share a public URL')
@@ -70,9 +70,10 @@ for(const route of [...paths,'cart','admin','track','saved']){
  const preload=!route?'<link rel="preload" as="image" fetchpriority="high" href="'+esc(image(lead))+'">':''
  const html='<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title>'+metadata(info,esc)+preload+'<link rel="icon" href="/Monogram.svg"><link rel="stylesheet" href="/style.css"></head><body><main>'+fallback+'</main><script>const config='+json(cfg)+'</script><script src="/app.js"></script></body></html>'
  const out=target(route)
- if(out!==route){
-  redirects.set('/'+route,'/'+out)
-  const legacy=dist+route
+ for(const prior of [route,...Object.keys(oldPaths).filter(k=>oldPaths[k]===out)]){
+  if(out===prior)continue
+  redirects.set('/'+prior,'/'+out)
+  const legacy=dist+prior
   fs.mkdirSync(legacy,{recursive:true})
   fs.writeFileSync(legacy+'/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/'+esc(out)+'"><title>'+esc(title)+'</title>'+(live?'<link rel="canonical" href="'+esc(info.url)+'">':'<meta name="robots" content="noindex">')+'</head><body>'+anchor(route,heading)+'</body></html>')
  }

@@ -18,13 +18,13 @@ const listings = [
 ]
 const copy = [
   [
-    "Two-Tone Buffalo Cowboy Boots",
-    "Deep brown buffalo leather meets a black top with raised scrolls. The brown pull straps match the leather at the toe.",
+    "Custom Buffalo Cowboy Boots",
+    "Choose the toe and heel for your custom buffalo cowboy boots. Brown buffalo leather pairs with a black top, raised scrollwork and brown pull straps.",
     "Brown buffalo cowboy boot with black scrollwork and brown pull straps"
   ],
   [
-    "Two-Tone Crocodile Cowboy Boots",
-    "Glossy brown Moreletii crocodile catches the light across the toe. Raised curves in the black leather above it echo the shape of the scales on these two-tone cowboy boots.",
+    "Custom Crocodile Cowboy Boots",
+    "Customize these brown Moreletii crocodile cowboy boots with your choice of toe and heel. Black leather with raised scrollwork frames the glossy scales.",
     "Brown crocodile cowboy boots with black tops and raised detailing"
   ],
   [
@@ -99,10 +99,18 @@ export const products=listings.map(([details,price,group,file],i)=>{
 
 // Only replace the original template values. Keep owner changes, extra products and inventory.
 export function refreshCopy(catalog,defaults){
- if(catalog.copyEdition===1)return
+ if(catalog.copyEdition>=2)return
+ const prior=[["Two-Tone Buffalo Cowboy Boots", "Deep brown buffalo leather meets a black top with raised scrolls. The brown pull straps match the leather at the toe."], ["Two-Tone Crocodile Cowboy Boots", "Glossy brown Moreletii crocodile catches the light across the toe. Raised curves in the black leather above it echo the shape of the scales on these two-tone cowboy boots."]]
  for(const p of catalog.products){
   const seed=defaults.find(x=>x.slug===p.slug)
   if(!seed)continue
+  const initial=prior[seed.number-1]
+  if(initial){
+   if(p.name===initial[0])p.name=seed.name
+   if(p.description===initial[1])p.description=seed.description
+   if(p.title===initial[0]||p.title===initial[0]+' | Vittorio')p.title=seed.name+' | Vittorio'
+  }
+  if(catalog.copyEdition===1)continue
   const previous='Vittorio No. '+String(seed.number).padStart(2,'0')+' · '+seed.details+'. Contact the workshop to confirm sizing and availability.'
   if(p.name===seed.details)p.name=seed.name
   if(p.description===previous)p.description=seed.description
@@ -111,7 +119,7 @@ export function refreshCopy(catalog,defaults){
   const asset=catalog.media?.find(m=>m.id===seed.image)
   if(asset?.alt==='Vittorio cowboy boots — '+seed.details)asset.alt=seed.alt
  }
- catalog.copyEdition=1
+ catalog.copyEdition=2
 }
 
 export const departments={
