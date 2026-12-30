@@ -32,7 +32,7 @@ Owner tools include order stages, gross paid sales, customers, CSV export, produ
 
 ## Custom shop
 
-Use /custom or the legacy /#boots link. The leather and color preview is illustrative. Four shaft references, seven toe shapes and six heel heights are selectable. Use Media to upload approved assets and Custom shop in the dashboard to assign them. Check the proposed colors, fit ranges and approximate heights with Vittorio before going live. Alligator tail cut and lizard are inquiry only. Every custom cart item, including in a mixed order, requires workshop review. Request this design opens an email draft and does not save or send it automatically. Deploy the updated store function with its sibling _shared folder before enabling connected custom orders.
+Use /custom-cowboy-boots or the legacy /#boots link. The leather and color preview is illustrative. Four shaft references, seven toe shapes and six heel heights are selectable. Use Media to upload approved assets and Custom shop in the dashboard to assign them. Check the proposed colors, fit ranges and approximate heights with Vittorio before going live. Alligator tail cut and lizard are inquiry only. Every custom cart item, including in a mixed order, requires workshop review. Request this design opens an email draft and does not save or send it automatically. Deploy the updated store function with its sibling _shared folder before enabling connected custom orders.
 
 ### Custom boot preview
 
@@ -42,7 +42,7 @@ To substitute a photo of a completed design, upload an approved image through Me
 
 ### WebGL designer and image archive
 
-Open /custom to orbit the 3D estimate. Drag in both directions, pinch to zoom, or use the arrow keys, +, − and Home. Use Sole for the underside. The model retains the viewing angle when a choice changes. Sketch and detail views are available without WebGL. Pair displays a workshop photograph if an exact option match is assigned.
+Open /custom-cowboy-boots to orbit the 3D estimate. Drag in both directions, pinch to zoom, or use the arrow keys, +, − and Home. Use Sole for the underside. The model retains the viewing angle when a choice changes. Sketch and detail views are available without WebGL. Pair displays a workshop photograph if an exact option match is assigned.
 
 The procedural mesh is built in model.js. Material references include photo crops of the lion mane stitching, scrollwork and sole stamp. Hides are example textures. Hidden surfaces, construction and shape are modeled estimates, not scans. Width, size and free-text requests are order instructions only. Confirm the leather, last and shaft with the workshop before selling. For closer modeling, photograph the same boot from the front, rear, both sides, overhead and underneath alongside a scale, plus an evenly lit orbit with consistent focal length and exposure.
 
@@ -50,10 +50,16 @@ media-archive contains 62 unique WebP copies for 64 input files. Two duplicates 
 
 ## Product discovery and launch checks
 
-The shopping pages are /mens-cowboy-boots and /womens-cowboy-boots. Nos. 03 and 13 are the labeled women's designs. The remaining twelve are grouped under Men for browsing pending owner verification. Check each product's Shopping page in Admin before launch. Both and Neither are supported. The original catalog names remain in Materials and construction. Existing URLs, saved IDs, images and prices stay stable. The one-time copy update preserves manual descriptions and stock.
+The shopping pages are /mens-cowboy-boots and /womens-cowboy-boots. Nos. 03 and 13 are the labeled women's designs. The remaining twelve are grouped under Men for browsing pending owner verification. Check each product's Shopping page in Admin before launch. Both and Neither are supported. The original catalog names remain in Materials and construction. Earlier product URLs redirect to the new public paths. Saved IDs, images and prices stay stable. The one-time copy update preserves manual descriptions and stock.
 
 The build writes HTML for shoppers and crawlers, including product facts, department listings, linked fit guides, social cards, breadcrumbs and a sitemap. Single-product material collections remain navigable with noindex. Keep preview noindex until the live domain and catalog are ready. The public robots file allows search crawlers, including OAI-SearchBot. Check that CDN or bot protection does not block legitimate crawlers. For verified direct sales only, an Offer includes price and stock. Quote-only listings deliberately have no declared online availability. Do not add invented reviews, policies or identifiers.
 
-Use static directory indexes with the generated 404 page. Rebuild after catalog edits. Confirm live redirects from the previous site's URLs and use the canonical HTTPS hostname. Submit /sitemap.xml in Google Search Console and Bing Webmaster Tools. Check Rich Results Test, URL Inspection, mobile and desktop PageSpeed Insights on home, shop, both departments, a product and /custom. Measure LCP, INP and CLS with field data after launch. Verify compression, cache headers and image selection on the host. The bundled offline HTML is a review copy only.
+Use static directory indexes with the generated 404 page. Rebuild after catalog edits. Confirm live redirects from the previous site's URLs and use the canonical HTTPS hostname. Submit /sitemap.xml in Google Search Console and Bing Webmaster Tools. Check Rich Results Test, URL Inspection, mobile and desktop PageSpeed Insights on home, shop, both departments, a product and /custom-cowboy-boots. Measure LCP, INP and CLS with field data after launch. Verify compression, cache headers and image selection on the host. The bundled offline HTML is a review copy only.
 
 responsive.json lists static WebP sizes, with 400 and 720 pixel variants for the six large catalog photos. Use a new source URL for replacement images. The live admin upload flow falls back to the original upload when no variants are provided. The hosting platform must support _headers for custom caching rules to take effect. The production test uses local fixture data only.
+
+## Shopping URLs and editorial copy
+
+Use the public paths in urls.js. The catalog slug remains an internal key for cart, stock and order continuity. The build generates 301 rules in dist/_redirects and static immediate redirects at the earlier paths. The preview server responds with HTTP 301. Verify status codes and query preservation on the deployed host. If it ignores _redirects, configure equivalent permanent rules at the edge. The offline preview uses hashes for navigation and never sends HTTP redirects.
+
+Edit product buying advice and two questions in Admin → Products → Edit. The defaults in reading.json are keyed by internal product ID. The last array entry lists related boot numbers. Only active designs are linked. Rebuild after saving to update the initial HTML. Update comparisons if a referenced material changes. The full heel chart and six controls are visible without opening the optional toe guide.

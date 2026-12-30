@@ -1,3 +1,4 @@
+import {publicPath} from './urls.js'
 // Used at build time and on in-app navigation. All public facts come from the catalog.
 export function pageInfo(route,db,cfg){
  const list=db.products.filter(p=>p.active)
@@ -12,7 +13,7 @@ export function pageInfo(route,db,cfg){
  const title=p?.title||heading+' | Vittorio'
  const description=p?.description||department?.description||guide?.description||(custom?'Design custom cowboy boots in 3D. Choose leather, color, toe shape, heel and stitching, then request a workshop quote.':shop?'Shop exotic cowboy boots from Vittorio. Compare alligator, crocodile, rattlesnake, lizard, ostrich and buffalo leather styles.':g?'Explore '+g.toLowerCase()+' cowboy boots from Vittorio. '+items.slice(0,2).map(x=>x.name).join(' and ')+'.':"Shop handcrafted cowboy boots for men and women or design a custom pair. Explore Vittorio’s ostrich, alligator, crocodile and buffalo boots.")
  const absolute=path=>cfg.site+'/'+path
- const url=absolute(route.split('/').map(encodeURIComponent).join('/'))
+ const url=absolute(publicPath(route,cfg).split('/').map(encodeURIComponent).join('/'))
  const asset=id=>db.media?.find(m=>m.id===id)
  const image=id=>{const src=asset(id)?.src||id;return /^https:/.test(src)?src:absolute(src)}
  const cover=p?.image||guide?.image||items[0]?.image
@@ -24,9 +25,9 @@ export function pageInfo(route,db,cfg){
  const brand={'@type':'Brand',name:'Vittorio'}
  const graph=[{'@type':'Organization','@id':absolute('#store'),name:'Vittorio Handcrafted Boots',url:absolute(''),logo:absolute('Vittorio.svg')}]
  if(home)graph.push({'@type':'WebSite',name:'Vittorio Handcrafted Boots',url,publisher:{'@id':absolute('#store')}})
- if(!home)graph.push({'@type':'BreadcrumbList',itemListElement:crumbs.map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:absolute(path)}))})
+ if(!home)graph.push({'@type':'BreadcrumbList',itemListElement:crumbs.map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:absolute(publicPath(path,cfg))}))})
  const entity={'@type':p?'Product':collection?'CollectionPage':'WebPage',url,name:heading,description,image:image(lead)}
- if(collection)entity.mainEntity={'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((x,i)=>({'@type':'ListItem',position:i+1,url:absolute('products/'+x.slug),name:x.name}))}
+ if(collection)entity.mainEntity={'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((x,i)=>({'@type':'ListItem',position:i+1,url:absolute(publicPath('products/'+x.slug,cfg)),name:x.name}))}
  if(p){
   Object.assign(entity,{brand,material:p.group,image:[p.image,...p.gallery||[]].map(image)})
   if(p.details)entity.additionalProperty={'@type':'PropertyValue',name:'Materials and construction',value:p.details}
@@ -34,7 +35,7 @@ export function pageInfo(route,db,cfg){
  }
  graph.push(entity)
  const index=!!(cfg.live&&(home||p||custom||guide||collection&&items.length&&(!g||items.length>1)))
- return {heading,description,title,index,crumbs,guide,items,p,g,department,lead,collection,url,
+ return {route,heading,description,title,index,crumbs,guide,items,p,g,department,lead,collection,url,
   alt:asset(lead)?.alt||heading,image:image(lead),schema:{'@context':'https://schema.org','@graph':graph}}
 }
 export function metadata(info,escape){
@@ -50,6 +51,6 @@ export function photoAttrs(sizes,src,mode){
  if(!size)return ''
  const {width,height,versions}=size
  const options=Object.entries(versions).map(([w,f])=>'/'+f+' '+w+'w')
- const layout=mode==='photo'?'(max-width:680px) 90vw, 45vw':mode==='thumb'?'90px':'(max-width:580px) 90vw, (max-width:950px) 44vw, (max-width:1300px) 29vw, 370px'
+ const layout=mode==='guidePhoto'?'(max-width:780px) 90vw, 720px':mode==='photo'?'(max-width:680px) 90vw, 45vw':mode==='thumb'?'90px':'(max-width:580px) 90vw, (max-width:950px) 44vw, (max-width:1300px) 29vw, 370px'
  return ' width="'+width+'" height="'+height+'"'+(options.length?' sizes="'+layout+'" srcset="'+[...options,'/'+src+' '+width+'w'].join(', ')+'"':'')
 }

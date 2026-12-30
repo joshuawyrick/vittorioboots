@@ -1,14 +1,114 @@
 {
- "guides/cowboy-boot-toe-shapes":{
-  "name":"Cowboy Boot Toe Shapes",
-  "description":"Compare seven cowboy boot toe shapes, from round to wide square. Look at the front edge and how sharply the leather narrows toward the tip.",
-  "image":"vittorio-cowboy-boot-toe-styles.webp",
-  "sections":[["Round and roper","Both have a curved end. In the Vittorio guide the round toe forms a longer arc, while the roper has a shorter, rounded tip."],["Square, French and wide square","The square toe has a flat front. The French or medium square tapers more at the sides. The wide square keeps a broader front edge."],["Cutter and snip","Both narrow toward the tip. The cutter ends in a small flat edge. The snip has the narrower tip in this guide."],["How do I choose?","Compare the shape with a pair you already wear. Choose the width separately and ask the workshop about fit before ordering."]]
- },
- "guides/cowboy-boot-heel-types":{
-  "name":"Cowboy Boot Heel Types",
-  "description":"Compare six western boot heels by height and shape. Vittorio’s standard cowboy heel is about 1¼ inches tall, between the stockman and riding heels.",
-  "image":"vittorio-cowboy-boot-heel-options.webp",
-  "sections":[["Roper and walking","The roper is the lowest option at about 1 inch (25 mm). The walking heel has a broad base and measures about 1⅛ inches (28 mm)."],["Stockman and cowboy","The stockman measures about 1⅛ inches (29 mm). The standard cowboy heel is slightly taller at about 1¼ inches (32 mm)."],["Riding and tall cowboy","The riding heel has an angled profile at about 1⅜ inches (35 mm). The tall cowboy heel reaches about 1½ inches (38 mm)."],["How do I compare heights?","Use these approximate measurements as a starting point. Ask the workshop to confirm the final height for your size and design."]]
- }
+  "guides/cowboy-boot-toe-shapes": {
+    "name": "Cowboy Boot Toe Shapes",
+    "description": "Compare seven cowboy boot toe shapes, from round to wide square. Look at the front edge and how sharply the leather narrows toward the tip.",
+    "image": "vittorio-cowboy-boot-toe-styles.webp",
+    "sections": [
+      [
+        "Round and roper",
+        "Both have a curved end. In the Vittorio guide the round toe forms a longer arc, while the roper has a shorter, rounded tip."
+      ],
+      [
+        "Square, French and wide square",
+        "The square toe has a flat front. The French or medium square tapers more at the sides. The wide square keeps a broader front edge."
+      ],
+      [
+        "Cutter and snip",
+        "Both narrow toward the tip. The cutter ends in a small flat edge. The snip has the narrower tip in this guide."
+      ],
+      [
+        "How do I choose?",
+        "Compare the shape with a pair you already wear. Choose the width separately and ask the workshop about fit before ordering."
+      ],
+      [
+        "Will a wide square toe give me a wider fit?",
+        "The toe choice describes the outline of the front of the boot. Width is a separate selection on the order form. If you feel pressure at the ball of your foot in your current boots, describe where it happens and ask the workshop which width to request."
+      ],
+      [
+        "How to compare two shapes",
+        "Keep the leather and heel unchanged in the designer. Switch between the two toe styles and look from above. Compare the width of the front edge first, then follow the sides back to the widest part of the boot."
+      ]
+    ]
+  },
+  "guides/cowboy-boot-heel-types": {
+    "name": "Cowboy Boot Heel Types",
+    "description": "Compare six western boot heels by height and shape. Vittorio’s standard cowboy heel is about 1¼ inches tall, between the stockman and riding heels.",
+    "image": "vittorio-cowboy-boot-heel-options.webp",
+    "sections": [
+      [
+        "Roper and walking",
+        "The roper is the lowest option at about 1 inch (25 mm). The walking heel has a broad base and measures about 1⅛ inches (28 mm)."
+      ],
+      [
+        "Stockman and cowboy",
+        "The stockman measures about 1⅛ inches (29 mm). The standard cowboy heel is slightly taller at about 1¼ inches (32 mm)."
+      ],
+      [
+        "Riding and tall cowboy",
+        "The riding heel has an angled profile at about 1⅜ inches (35 mm). The tall cowboy heel reaches about 1½ inches (38 mm)."
+      ],
+      [
+        "How do I compare heights?",
+        "Use these approximate measurements as a starting point. Ask the workshop to confirm the final height for your size and design."
+      ],
+      [
+        "Why do walking and stockman look close in height?",
+        "Both round to about 1⅛ inches in the chart. Look at the back edge and the shape of the base in the side views. If you want to match an existing pair, send a side photo and the measurement you’re using for comparison."
+      ],
+      [
+        "Which option keeps the original heel?",
+        "On a product page, leave the heel selector set to “As shown” to request the pictured style. In the custom designer, Cowboy is the starting selection. A product labeled western heel does not specify a precise height by itself."
+      ]
+    ]
+  },
+  "guides/exotic-boot-leathers": {
+    "name": "Exotic Cowboy Boot Leathers",
+    "description": "Compare the patterns on ostrich, lizard, crocodile, alligator and rattlesnake boots. Start with the toe, then check which leather continues above the ankle.",
+    "image": "vittorio-cognac-scale-boots-with-gold-embroidered-shafts.webp",
+    "sections": [
+      [
+        "Ostrich leg or quill marks?",
+        "The tan and gray ostrich pairs have small raised dots spaced across the leather. On the brown ostrich leg pair, broad scales form a stripe down the center of the foot. If you like the stitching on the brown pair but prefer the dots, compare it with the golden tan boots. Both feature Lion Mane embroidery."
+      ],
+      [
+        "Crocodile or alligator?",
+        "Compare the brown crocodile belly boots with the tail-cut alligator boots. Both show wide scales across the toe. On the crocodile pair, the scales give way to smooth calf leather above the ankle. On the alligator pair, the patterned leather extends up the leg. This comparison describes these two designs. Other boots can combine different cuts and tops."
+      ],
+      [
+        "Fine lines or bold diamonds?",
+        "The lizard boots have closely spaced rows that catch the light across a dark brown foot. Rattlesnake leather makes a much larger pattern. Look for the line of diamonds that continues up the front of the boot between the calf leather sides."
+      ],
+      [
+        "Reading a boot description",
+        "Look for three separate details. The animal identifies the leather, a term like belly or tail tells you the cut, and a word like roughout describes the finish. Check the top and foot separately. If a description says print, ask which material carries that pattern."
+      ]
+    ]
+  },
+  "guides/boot-shaft-designs": {
+    "name": "Cowboy Boot Shaft Designs",
+    "description": "The shaft is the part of a cowboy boot that wraps around your leg. Compare plain leather, raised scrolls, embroidery and designs that carry the foot pattern higher.",
+    "image": "vittorio-brown-textured-vamp-and-black-scroll-piping.webp",
+    "sections": [
+      [
+        "Classic calf leather",
+        "Look at the gray ostrich or classic buffalo boots. The plain leather above the ankle leaves the texture on the foot as the main detail. The word calf here describes the leather. It does not give the circumference of the opening."
+      ],
+      [
+        "Scroll piping",
+        "On the two-tone buffalo and crocodile pairs, raised black lines form a curved pattern. Look at the edges where the light hits them. This is a way to add detail while keeping the top close to a single color."
+      ],
+      [
+        "Lion Mane embroidery",
+        "The curved stitching stands out in gold against black on the lizard boots. On the tan roughout crocodile pair, similar curves stay close to the color underneath. Compare both before deciding how much contrast you want."
+      ],
+      [
+        "Extended vamp",
+        "The vamp is the leather over the foot. An extended design carries that leather higher up the front of the boot. Look at the rattlesnake pair to see how a central pattern can sit between two plain side panels."
+      ],
+      [
+        "What to include in a request",
+        "Tell the workshop which part of the example you want to keep, including the thread color or the position of a pattern. For a fit request around the leg, ask how the workshop wants you to measure the opening and height."
+      ]
+    ]
+  }
 }

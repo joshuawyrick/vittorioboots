@@ -1,3 +1,5 @@
+import {publicPath,routeKey,routeMap} from './urls.js'
+import {readingFor,buyingSection,heelPoster} from './editorial.js'
 import {design} from "./supabase/functions/_shared/design.js"
 import {pageInfo,metadata,photoAttrs} from './seo.js'
 import fs from 'node:fs'
@@ -36,7 +38,7 @@ if(catalog.catalogEdition!==2){
 refreshCopy(catalog,products)
 const live=PUBLIC_LAUNCH==='yes',dist='dist/'
 fs.rmSync(dist,{recursive:true,force:true});fs.cpSync('public',dist,{recursive:true})
-fs.writeFileSync(dist+'app.js',[refreshCopy,pageInfo,metadata,photoAttrs].map(f=>f.toString()).join('\n')+'\n'+fs.readFileSync('model.js','utf8')+'\n'+fs.readFileSync('boot.js','utf8')+'\n'+fs.readFileSync('public/app.js','utf8'))
+fs.writeFileSync(dist+'app.js',[publicPath,routeKey,refreshCopy,pageInfo,metadata,photoAttrs,readingFor,buyingSection,heelPoster].map(f=>f.toString()).join('\n')+'\n'+fs.readFileSync('model.js','utf8')+'\n'+fs.readFileSync('boot.js','utf8')+'\n'+fs.readFileSync('public/app.js','utf8'))
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const json=x=>JSON.stringify(x).replaceAll('<','\\u003c')
 const file=id=>catalog.media?.find(m=>m.id===id)
@@ -44,12 +46,16 @@ const image=id=>{const src=file(id)?.src||id;return src.startsWith('https:')?src
 const list=catalog.products.filter(p=>p.active)
 const guides=JSON.parse(fs.readFileSync('guides.json','utf8'))
 const sizes=JSON.parse(fs.readFileSync('responsive.json','utf8'))
-const cfg={url,key,catalog,live,site,design,departments,guides,sizes,copyDefaults:products.map(({slug,details,name,description,department,number,image,alt})=>({slug,details,name,description,department,number,image,alt}))}
+const reading=JSON.parse(fs.readFileSync('reading.json','utf8'))
+const cfg={routes:routeMap(products),reading,url,key,catalog,live,site,design,departments,guides,sizes,copyDefaults:products.map(({slug,details,name,description,department,number,image,alt})=>({slug,details,name,description,department,number,image,alt}))}
 const paths=['','shop','custom',...Object.keys(guides),...Object.keys(departments).filter(k=>list.some(p=>[departments[k].filter,'Both'].includes(p.department))),...catalog.groups.filter(g=>list.some(p=>p.group===g)).map(g=>'collections/'+encodeURIComponent(g.toLowerCase())),...list.map(p=>'products/'+p.slug)]
+const target=path=>publicPath(path,cfg)
+if(new Set(paths.map(target)).size!==paths.length)throw Error('Two catalog entries share a public URL')
+const redirects=new Map()
 for(const route of [...paths,'cart','admin','track','saved']){
  const info=pageInfo(decodeURIComponent(route),catalog,cfg)
  const {title,description,heading,items,p,guide,lead}=info
- const anchor=(path,text)=>'<a href="/'+esc(path)+'">'+esc(text)+'</a>'
+ const anchor=(path,text)=>'<a href="/'+esc(target(path))+'">'+esc(text)+'</a>'
  const nav='<nav>'+[['','Home'],['shop','Shop'],...Object.entries(departments).map(([k,d])=>[k,d.name]),['custom','Custom cowboy boots'],...Object.entries(guides).map(([k,d])=>[k,d.name])].map(([k,t])=>anchor(k,t)).join(' ')+'</nav>'
  const body=p?'<p>'+ (p.price?'$'+Number(p.price).toLocaleString('en-US')+' USD':'Price by request')+(p.direct?'':' · Workshop confirmation required')+'</p>'+
  (p.details?'<details><summary>Materials and construction</summary>'+esc(p.details)+'</details>':'')+
@@ -59,18 +65,30 @@ for(const route of [...paths,'cart','admin','track','saved']){
  (route==='custom'?'<p>Choose from '+esc(Object.keys(design.finishes).join(', '))+'. Request a workshop quote for your design. The 3D preview is an estimate.</p>':'')+
  catalog.groups.filter(g=>list.some(x=>x.group===g)).map(g=>anchor('collections/'+encodeURIComponent(g.toLowerCase()),g+' cowboy boots')).join(' ')+
  '<ul>'+items.map(x=>'<li>'+anchor('products/'+x.slug,x.name)+(x.price?' · $'+Number(x.price).toLocaleString('en-US'):'')+'</li>').join('')+'</ul>'
- const fallback=nav+'<h1>'+esc(heading)+'</h1><p>'+esc(description)+'</p>'+body
+ const heel=(p||route==='custom')?'<h2>Heel options</h2>'+heelPoster(image(guides['guides/cowboy-boot-heel-types'].image),design,esc):''
+ const fallback=nav+'<h1>'+esc(heading)+'</h1><p>'+esc(description)+'</p>'+body+heel+buyingSection(info,catalog,cfg,esc,anchor)
  const preload=!route?'<link rel="preload" as="image" fetchpriority="high" href="'+esc(image(lead))+'">':''
  const html='<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title>'+metadata(info,esc)+preload+'<link rel="icon" href="/Monogram.svg"><link rel="stylesheet" href="/style.css"></head><body><main>'+fallback+'</main><script>const config='+json(cfg)+'</script><script src="/app.js"></script></body></html>'
- const dir=dist+decodeURIComponent(route)
+ const out=target(route)
+ if(out!==route){
+  redirects.set('/'+route,'/'+out)
+  const legacy=dist+route
+  fs.mkdirSync(legacy,{recursive:true})
+  fs.writeFileSync(legacy+'/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/'+esc(out)+'"><title>'+esc(title)+'</title>'+(live?'<link rel="canonical" href="'+esc(info.url)+'">':'<meta name="robots" content="noindex">')+'</head><body>'+anchor(route,heading)+'</body></html>')
+ }
+ const dir=dist+decodeURIComponent(out)
  fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(dir+'/index.html',html)
 }
-fs.writeFileSync(dist+'sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+paths.filter(path=>!path.startsWith('collections/')||list.filter(p=>path==='collections/'+encodeURIComponent(p.group.toLowerCase())).length>1).map(x=>'<url><loc>'+site+'/'+x+'</loc>'+list.filter(p=>x==='products/'+p.slug).flatMap(p=>[p.image,...p.gallery||[]]).map(id=>'<image:image><image:loc>'+esc(image(id))+'</image:loc></image:image>').join('')+'</url>').join('')+'</urlset>')
+fs.writeFileSync(dist+'_redirects',[...redirects].flatMap(([from,to])=>[from+' '+to+' 301!',from+'/ '+to+' 301!']).join('\n')+'\n')
+fs.writeFileSync(dist+'sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+paths.filter(path=>!path.startsWith('collections/')||list.filter(p=>path==='collections/'+encodeURIComponent(p.group.toLowerCase())).length>1).map(x=>'<url><loc>'+site+'/'+target(x)+'</loc>'+list.filter(p=>x==='products/'+p.slug).flatMap(p=>[p.image,...p.gallery||[]]).map(id=>'<image:image><image:loc>'+esc(image(id))+'</image:loc></image:image>').join('')+'</url>').join('')+'</urlset>')
 fs.writeFileSync(dist+'robots.txt','User-agent: *\n'+(live?'Allow: /\nSitemap: '+site+'/sitemap.xml':'Disallow: /'))
-fs.writeFileSync(dist+'404.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page unavailable | Vittorio</title><link rel="stylesheet" href="/style.css"><section><h1>Page unavailable</h1><a class="btn" href="/shop">Shop cowboy boots</a></section></html>')
+fs.writeFileSync(dist+'404.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page unavailable | Vittorio</title><link rel="stylesheet" href="/style.css"><section><h1>Page unavailable</h1><a class="btn" href="/exotic-cowboy-boots">Shop cowboy boots</a></section></html>')
 fs.writeFileSync(dist+'_headers','/\n  Cache-Control: public, max-age=0, must-revalidate\n/*.webp\n  Cache-Control: public, max-age=604800\n/*.svg\n  Cache-Control: public, max-age=86400\n')
 if(process.argv.includes('--serve'))http.createServer((req,res)=>{
- const f=path.resolve('dist','.'+new URL(req.url,'http://localhost').pathname)
+ const parsed=new URL(req.url,'http://localhost')
+ const dest=redirects.get(parsed.pathname.replace(/\/$/,''))
+ if(dest)return res.writeHead(301,{Location:dest+parsed.search}).end()
+ const f=path.resolve('dist','.'+parsed.pathname)
  if(!f.startsWith(path.resolve('dist')+'/')&&f!==path.resolve('dist'))return res.writeHead(404).end()
  const file=fs.existsSync(f)&&fs.statSync(f).isFile()?f:fs.existsSync(f+'/index.html')?f+'/index.html':'dist/404.html'
  if(file==='dist/404.html')res.statusCode=404

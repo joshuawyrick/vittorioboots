@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import {publicPath} from './urls.js'
+const pageOf=p=>publicPath('products/'+p.slug,config)
 import {execFileSync} from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,7 +18,7 @@ const submit=(id,data,key)=>c.document.onsubmit({preventDefault(){},target:{id,d
 test('catalog and initial HTML',()=>{
  assert.equal(config.catalog.products.length,14)
  for(const p of config.catalog.products){
- const html=read('products/'+p.slug+'/index.html')
+ const html=read(pageOf(p)+'/index.html')
  assert.ok(html.includes('alt="'+config.catalog.media.find(m=>m.id===p.image).alt.replaceAll('&','&amp;')))
  assert.ok(read(p.image));assert.match(html,/noindex/)
  run("go('products/"+p.slug+"')");assert.ok(nodes['#view'].innerHTML.includes('Add to cart'))
@@ -176,7 +178,7 @@ test('supplied guide images and all 13 selectable regions on both forms',async()
   assert.equal(fs.readFileSync('dist/'+chart.file,'ascii').slice(8,12),'WEBP')
   for(const [x,y,w,h] of chart.rects)assert.ok(x>=0&&y>=0&&x+w<=chart.width&&y+h<=chart.height)
   const html=c.guide(key,key)
-  assert.equal(html.split(chart.file).length-1,design[key].length)
+  assert.equal(html.split(chart.file).length-1,key==='heel'?1:design[key].length)
   await c.action('chart',key)
   assert.ok(nodes.dialog.innerHTML.includes(chart.file))
   for(const v of design[key]){
@@ -192,13 +194,13 @@ test('owner collection order, price lines, photo frames and published URLs',()=>
  assert.deepEqual(ps.map(p=>p.price),[800,1500,1250,1250,1500,1000,900,3500,900,900,800,900,1500,1500])
  assert.deepEqual(ps.map(p=>p.number),Array.from({length:14},(_,i)=>i+1))
  assert.equal(new Set(ps.map(p=>p.image)).size,14)
- assert.deepEqual(fs.readdirSync('dist/products').sort(),ps.map(p=>p.slug).sort())
+ assert.deepEqual(fs.readdirSync('dist/products').filter(f=>!read('products/'+f+'/index.html').includes('http-equiv')).sort(),ps.map(p=>pageOf(p).slice(9)).sort())
  assert.equal(read('sitemap.xml').match(/<loc>[^<]*\/products\//g).length,14)
  run("go('shop')")
  const html=nodes['#view'].innerHTML
  for(const name of ['productFrame','fill','front','priceLine'])assert.equal(html.split('class="'+name+'"').length-1,14)
  for(const p of ps){
-  assert.ok(html.includes('/products/'+p.slug+'"'))
+  assert.ok(html.includes('/'+pageOf(p)+'"'))
   assert.ok(html.includes('No. '+String(p.number).padStart(2,'0')))
   assert.ok(html.includes('$'+p.price.toLocaleString('en-US')+'</span>'))
  }
@@ -234,7 +236,7 @@ test('plain product copy, departments, fit guide routes and query matching',()=>
  for(const p of seedProducts){
   assert.doesNotMatch(p.name+' '+p.description,/\b(vamp|shaft)\b/i)
   assert.ok(p.name.includes('Cowboy Boots'))
-  const page=read('products/'+p.slug+'/index.html')
+  const page=read(pageOf(p)+'/index.html')
   assert.ok(page.includes(p.description))
   assert.ok(page.includes('Materials and construction'))
   assert.equal((page.match(/<h1>/g)||[]).length,1)
@@ -261,13 +263,13 @@ test('replace untouched legacy wording while retaining manual changes',()=>{
 test('production SEO, canonical URLs, structured data and transfer budgets with simulated catalog',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vittorio-'))
  try{
- for(const name of ['public','supabase','seo.js','guides.json','build.js','model.js','boot.js','responsive.json','photos.json','package.json'])fs.cpSync(name,path.join(dir,name),{recursive:true})
+ for(const name of ['public','supabase','urls.js','editorial.js','reading.json','seo.js','guides.json','build.js','model.js','boot.js','responsive.json','photos.json','package.json'])fs.cpSync(name,path.join(dir,name),{recursive:true})
  const origin='https://vittorio.example'
  const mock="global.fetch=async()=>({ok:true,json:async()=>[{data:{}}]});await import('./build.js')"
  execFileSync(process.execPath,['--input-type=module','-e',mock],{cwd:dir,env:{PUBLIC_LAUNCH:'yes',SUPABASE_URL:'https://db.example',SUPABASE_ANON_KEY:'demo',SITE_URL:origin}})
  const output=f=>fs.readFileSync(path.join(dir,'dist',f),'utf8')
  const urls=[...output('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])
- assert.equal(new Set(urls).size,24)
+ assert.equal(new Set(urls).size,26)
  assert.match(output('robots.txt'),/Allow: \/\nSitemap:/)
  const titles=new Set(),descriptions=new Set()
  for(const url of urls){
@@ -292,4 +294,44 @@ test('production SEO, canonical URLs, structured data and transfer budgets with 
  assert.ok(gzipSync(output('app.js')).length<30000)
  for(const x of Object.values(config.sizes))for(const file of Object.values(x.versions))assert.ok(fs.existsSync(path.join(dir,'dist',file)))
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+})
+
+test('complete heel chart on every product and custom page without opening a panel',async()=>{
+ run('db=structuredClone(config.catalog);db.products.forEach(p=>p.active=true)')
+ delete nodes['#pair']
+ for(const path of [...seedProducts.map(pageOf),'custom-cowboy-boots']){
+  run("go('"+path+"')")
+  const html=nodes['#view'].innerHTML
+  const before=html.split('class="heelPoster"')[0]
+  assert.equal(html.split('class="heelPoster"').length-1,1)
+  assert.equal((before.match(/<details\b/g)||[]).length,(before.match(/<\/details>/g)||[]).length)
+  assert.match(read(path+'/index.html').split('</main>')[0],/class="heelPoster"/)
+  for(const v of design.heel)assert.ok(html.includes('data-v="heel" data-choice="'+v+'"'))
+  for(const h of design.height)assert.ok(html.includes(h))
+ }
+})
+test('visible buying content, current comparison links and stable keys for all legacy bookmarks',()=>{
+ const files=read('_redirects')
+ const seen=new Set()
+ for(const p of seedProducts){
+  const path=pageOf(p)
+  assert.doesNotMatch(path,/vamp|shaft|piping/)
+  const body=read(path+'/index.html').split('</main>')[0]
+  run("go('"+path+"')")
+  const [heading,copy,q1,a1,q2,a2,ids]=config.reading[p.slug]
+  for(const text of [heading,copy,q1,a1,q2,a2]){
+   assert.ok(body.includes(text))
+   assert.ok(nodes['#view'].innerHTML.includes(text))
+  }
+  seen.add(heading)
+  for(const id of ids)assert.ok(body.includes('href="/'+pageOf(seedProducts[id-1])+'"'))
+  assert.equal(run('route()'),'products/'+p.slug)
+ }
+ assert.equal(seen.size,14)
+ for(const [old,path] of Object.entries(config.routes)){
+  assert.ok(files.includes('/'+old+' /'+path+' 301!'))
+  assert.ok(read(old+'/index.html').includes('http-equiv="refresh" content="0;url=/'+path+'"'))
+  assert.ok(read('sitemap.xml').includes('/'+path+'</loc>'))
+  assert.ok(!read('sitemap.xml').includes('/'+old+'</loc>'))
+ }
 })
